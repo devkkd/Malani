@@ -1,5 +1,6 @@
 "use client";
-import React, { useState } from 'react';
+// import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -26,6 +27,40 @@ const EthicalFoundation = dynamic(
 const HomePage = () => {
   // --- STATE: Slider Logic ---
   const [currentSlide, setCurrentSlide] = useState(0);
+
+ const videoContainerRef = useRef(null);
+const videoRef = useRef(null);
+
+useEffect(() => {
+  const container = videoContainerRef.current;
+  const video = videoRef.current;
+
+  if (!container || !video) return;
+
+  const observer = new IntersectionObserver(
+    async ([entry]) => {
+      if (entry.isIntersecting) {
+        try {
+          video.muted = true;
+          await video.play();
+        } catch (error) {
+          console.log("Autoplay Error:", error);
+        }
+      } else {
+        video.pause();
+      }
+    },
+    {
+      threshold: 0.3,
+    }
+  );
+
+  observer.observe(container);
+
+  return () => {
+    observer.disconnect();
+  };
+}, []);
 
   // Dummy Slider Images
   const slides = [
@@ -440,12 +475,15 @@ const HomePage = () => {
             </div>
 
             {/* Video Placeholder Box */}
-            <div className="w-full aspect-[16/6.5] bg-black/5 mt-8 rounded-sm overflow-hidden relative group cursor-pointer">
+            <div   ref={videoContainerRef} className="w-full aspect-[16/6.5] bg-black/5 mt-8 rounded-sm overflow-hidden relative group cursor-pointer">
               {/* Replace this div with your <video> tag or Youtube Embed */}
             
              <video
+              ref={videoRef}
               src="/videos/Malani1Vedio.mp4"
               controls
+               loop
+               disablePictureInPicture
              playsInline
              preload="metadata"
             className="w-full h-full object-cover block"
