@@ -155,21 +155,28 @@ const Header = () => {
     setSelectedLang(code);
     setLangOpen(false);
 
+    const hostname = window.location.hostname;
+
     if (code === "en") {
       document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-      document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${window.location.hostname}`;
-    } else {
-      document.cookie = `googtrans=/en/${code}; path=/;`;
-      document.cookie = `googtrans=/en/${code}; path=/; domain=.${window.location.hostname}`;
+      document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${hostname};`;
+      document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${hostname};`;
+
+      if (window.location.hash.includes("googtrans")) {
+        window.location.hash = "";
+      }
+      window.location.reload();
+      return;
     }
+
+    document.cookie = `googtrans=/en/${code}; path=/;`;
+    document.cookie = `googtrans=/en/${code}; path=/; domain=${hostname};`;
+    document.cookie = `googtrans=/en/${code}; path=/; domain=.${hostname};`;
 
     const combo = document.querySelector(".goog-te-combo");
     if (combo) {
-      combo.value = code === "en" ? "" : code;
+      combo.value = code;
       combo.dispatchEvent(new Event("change", { bubbles: true }));
-      if (code === "en") {
-        window.location.reload();
-      }
     } else {
       window.location.reload();
     }

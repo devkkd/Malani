@@ -4,7 +4,8 @@ import { AuthProvider } from '@/context/AuthContext';
 export default function AdminLayout({ children }) {
   return (
     <AuthProvider>
-      {children}
+      <div className="notranslate">
+      {children}</div>
     </AuthProvider>
   );
 }
