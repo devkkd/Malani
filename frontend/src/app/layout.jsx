@@ -1,5 +1,6 @@
 import localFont from "next/font/local";
 import Script from "next/script";
+import GoogleTranslate from "@/components/website/GoogleTranslate";
 import "./globals.css";
 
 const neiko = localFont({
@@ -70,6 +71,7 @@ export default function RootLayout({ children }) {
             gtag('config', 'G-9P4W6D6MG0');
           `}
         </Script>
+        <GoogleTranslate />
         {children}
       </body>
     </html>

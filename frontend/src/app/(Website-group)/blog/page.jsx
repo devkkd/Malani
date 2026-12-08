@@ -8,26 +8,14 @@ import { Clock, ArrowRight, BookOpen, Globe, Layers } from "lucide-react";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
-const LANGUAGES = [
-  { value: "all",        label: "All Languages" },
-  { value: "english",    label: "English" },
-  { value: "hindi",      label: "Hindi" },
-  { value: "french",     label: "French" },
-  { value: "german",     label: "German" },
-  { value: "spanish",    label: "Spanish" },
-  { value: "italian",    label: "Italian" },
-  { value: "portuguese", label: "Portuguese" },
-  { value: "arabic",     label: "Arabic" },
-  { value: "japanese",   label: "Japanese" },
-  { value: "chinese",    label: "Chinese" },
-];
+
 
 // ── Inner component (needs useSearchParams) ──────────────────────
 const BlogContent = () => {
   const searchParams = useSearchParams();
 
   const [blogs,      setBlogs]      = useState([]);
-  const [techniques, setTechniques] = useState([]);
+ 
   const [loading,    setLoading]    = useState(true);
 
   const activeCategory = searchParams.get("category") || "all";
@@ -47,40 +35,91 @@ const BlogContent = () => {
     return `/blog/${cat}/${lang}/${blog.slug}`;
   };
 
-  useEffect(() => {
-    fetch(`${API}/techniques`)
-      .then((r) => r.json())
-      .then((d) => { if (d.success) setTechniques(d.data); })
-      .catch(() => {});
-  }, []);
 
-  useEffect(() => {
-    const fetchBlogs = async () => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams({ limit: "50" });
-        if (activeCategory !== "all") params.set("category", activeCategory);
-        if (activeLanguage !== "all") params.set("language",  activeLanguage);
-        const res  = await fetch(`${API}/blogs?${params.toString()}`);
-        const data = await res.json();
-        if (data.success) setBlogs(data.data);
-      } catch (err) {
-        console.error("Failed to fetch blogs:", err);
-      } finally {
-        setLoading(false);
+
+useEffect(() => {
+  const fetchBlogs = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/blogs?limit=50`);
+      const data = await res.json();
+
+      if (data.success) {
+        setBlogs(data.data);
       }
-    };
-    fetchBlogs();
-  }, [activeCategory, activeLanguage]);
+    } catch (err) {
+      console.error("Failed to fetch blogs:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const featured = blogs.find((b) => b.featured);
-  const rest     = blogs.filter((b) => b !== featured);
+  fetchBlogs();
+}, []);
 
-  const categoryOptions = [
-    { value: "all",     label: "All Categories" },
-    { value: "general", label: "General" },
-    ...techniques.map((t) => ({ value: t.slug, label: t.name })),
-  ];
+
+  
+
+const categoryOptions = [
+  { value: "all", label: "All Categories" },
+
+  ...Array.from(
+    new Map(
+      blogs
+        .filter(
+          (blog) =>
+            blog.techniqueCategorySlug 
+          
+        )
+        .map((blog) => [
+          blog.techniqueCategorySlug,
+          {
+            value: blog.techniqueCategorySlug,
+            label: blog.techniqueCategoryName||(blog.techniqueCategorySlug === "general"
+                ? "General"
+                : blog.techniqueCategorySlug),
+          },
+        ])
+    ).values()
+  ),
+];
+
+const languageOptions = [
+  { value: "all", label: "All Languages" },
+
+  ...Array.from(
+    new Map(
+      blogs
+        .filter((blog) => blog.language)
+        .map((blog) => [
+          blog.language,
+          {
+            value: blog.language,
+            label:
+              blog.language.charAt(0).toUpperCase() +
+              blog.language.slice(1),
+          },
+        ])
+    ).values()
+  ),
+];
+
+// Selected category aur language ke according blogs filter honge
+const filteredBlogs = blogs.filter((blog) => {
+  const categoryMatch =
+    activeCategory === "all" ||
+    blog.techniqueCategorySlug === activeCategory;
+
+  const languageMatch =
+    activeLanguage === "all" ||
+    blog.language === activeLanguage;
+
+  return categoryMatch && languageMatch;
+});
+
+// Featured aur remaining blogs
+const featured = filteredBlogs.find((b) => b.featured);
+const rest = filteredBlogs.filter((b) => b !== featured);
 
   return (
     <section className="w-full bg-[#FFFEF5] py-16 px-4 md:px-8 min-h-screen">
@@ -122,7 +161,7 @@ const BlogContent = () => {
               <Globe size={12} /> Language
             </div>
             <div className="flex flex-wrap gap-2">
-              {LANGUAGES.map((lang) => (
+              {languageOptions.map((lang)=> (
                 <Link key={lang.value} href={buildUrl("language", lang.value)}
                   className={`px-4 py-1.5 rounded-full text-sm border transition-all duration-200 ${
                     activeLanguage === lang.value
@@ -148,7 +187,8 @@ const BlogContent = () => {
             )}
             {activeLanguage !== "all" && (
               <span className="bg-[#666141]/10 text-[#666141] px-3 py-1 rounded-full text-xs capitalize">
-                {LANGUAGES.find((l) => l.value === activeLanguage)?.label || activeLanguage}
+                {/* {LANGUAGES.find((l) => l.value === activeLanguage)?.label || activeLanguage} */}
+                {languageOptions.find((l) => l.value === activeLanguage)?.label || activeLanguage}
               </span>
             )}
             <Link href="/blog" className="text-xs text-black/40 hover:text-black underline ml-1">
@@ -163,7 +203,7 @@ const BlogContent = () => {
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#666141]" />
             <p className="text-[#666141] mt-4 text-lg">Loading stories…</p>
           </div>
-        ) : blogs.length === 0 ? (
+        ) : filteredBlogs.length === 0 ? (
           <div className="text-center py-32 text-[#666141]/60 text-lg">
             No blog posts found.{" "}
             <Link href="/blog" className="underline text-[#666141]">Clear filters</Link>

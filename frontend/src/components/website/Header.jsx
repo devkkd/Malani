@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -8,9 +8,122 @@ import {
   X,
   ChevronDown,
   ShoppingBag,
+  Globe,
 } from "lucide-react";
 import Container from "./Container";
 import { useInquiry } from "@/context/CartContext";
+
+const LANGUAGES = [
+  { code: "en", label: "English" },
+  { code: "af", label: "Afrikaans" },
+  { code: "sq", label: "Albanian" },
+  { code: "am", label: "Amharic" },
+  { code: "ar", label: "Arabic" },
+  { code: "hy", label: "Armenian" },
+  { code: "az", label: "Azerbaijani" },
+  { code: "eu", label: "Basque" },
+  { code: "be", label: "Belarusian" },
+  { code: "bn", label: "Bengali" },
+  { code: "bs", label: "Bosnian" },
+  { code: "bg", label: "Bulgarian" },
+  { code: "ca", label: "Catalan" },
+  { code: "ceb", label: "Cebuano" },
+  { code: "zh-CN", label: "Chinese (Simplified)" },
+  { code: "zh-TW", label: "Chinese (Traditional)" },
+  { code: "co", label: "Corsican" },
+  { code: "hr", label: "Croatian" },
+  { code: "cs", label: "Czech" },
+  { code: "da", label: "Danish" },
+  { code: "nl", label: "Dutch" },
+  { code: "eo", label: "Esperanto" },
+  { code: "et", label: "Estonian" },
+  { code: "fi", label: "Finnish" },
+  { code: "fr", label: "French" },
+  { code: "fy", label: "Frisian" },
+  { code: "gl", label: "Galician" },
+  { code: "ka", label: "Georgian" },
+  { code: "de", label: "German" },
+  { code: "el", label: "Greek" },
+  { code: "gu", label: "Gujarati" },
+  { code: "ht", label: "Haitian Creole" },
+  { code: "ha", label: "Hausa" },
+  { code: "haw", label: "Hawaiian" },
+  { code: "he", label: "Hebrew" },
+  { code: "hi", label: "Hindi" },
+  { code: "hmn", label: "Hmong" },
+  { code: "hu", label: "Hungarian" },
+  { code: "is", label: "Icelandic" },
+  { code: "ig", label: "Igbo" },
+  { code: "id", label: "Indonesian" },
+  { code: "ga", label: "Irish" },
+  { code: "it", label: "Italian" },
+  { code: "ja", label: "Japanese" },
+  { code: "jv", label: "Javanese" },
+  { code: "kn", label: "Kannada" },
+  { code: "kk", label: "Kazakh" },
+  { code: "km", label: "Khmer" },
+  { code: "rw", label: "Kinyarwanda" },
+  { code: "ko", label: "Korean" },
+  { code: "ku", label: "Kurdish" },
+  { code: "ky", label: "Kyrgyz" },
+  { code: "lo", label: "Lao" },
+  { code: "la", label: "Latin" },
+  { code: "lv", label: "Latvian" },
+  { code: "lt", label: "Lithuanian" },
+  { code: "lb", label: "Luxembourgish" },
+  { code: "mk", label: "Macedonian" },
+  { code: "mg", label: "Malagasy" },
+  { code: "ms", label: "Malay" },
+  { code: "ml", label: "Malayalam" },
+  { code: "mt", label: "Maltese" },
+  { code: "mi", label: "Maori" },
+  { code: "mr", label: "Marathi" },
+  { code: "mn", label: "Mongolian" },
+  { code: "my", label: "Myanmar (Burmese)" },
+  { code: "ne", label: "Nepali" },
+  { code: "no", label: "Norwegian" },
+  { code: "ny", label: "Nyanja (Chichewa)" },
+  { code: "or", label: "Odia (Oriya)" },
+  { code: "ps", label: "Pashto" },
+  { code: "fa", label: "Persian" },
+  { code: "pl", label: "Polish" },
+  { code: "pt", label: "Portuguese" },
+  { code: "pa", label: "Punjabi" },
+  { code: "ro", label: "Romanian" },
+  { code: "ru", label: "Russian" },
+  { code: "sm", label: "Samoan" },
+  { code: "gd", label: "Scots Gaelic" },
+  { code: "sr", label: "Serbian" },
+  { code: "st", label: "Sesotho" },
+  { code: "sn", label: "Shona" },
+  { code: "sd", label: "Sindhi" },
+  { code: "si", label: "Sinhala" },
+  { code: "sk", label: "Slovak" },
+  { code: "sl", label: "Slovenian" },
+  { code: "so", label: "Somali" },
+  { code: "es", label: "Spanish" },
+  { code: "su", label: "Sundanese" },
+  { code: "sw", label: "Swahili" },
+  { code: "sv", label: "Swedish" },
+  { code: "tl", label: "Tagalog (Filipino)" },
+  { code: "tg", label: "Tajik" },
+  { code: "ta", label: "Tamil" },
+  { code: "tt", label: "Tatar" },
+  { code: "te", label: "Telugu" },
+  { code: "th", label: "Thai" },
+  { code: "tr", label: "Turkish" },
+  { code: "tk", label: "Turkmen" },
+  { code: "uk", label: "Ukrainian" },
+  { code: "ur", label: "Urdu" },
+  { code: "ug", label: "Uyghur" },
+  { code: "uz", label: "Uzbek" },
+  { code: "vi", label: "Vietnamese" },
+  { code: "cy", label: "Welsh" },
+  { code: "xh", label: "Xhosa" },
+  { code: "yi", label: "Yiddish" },
+  { code: "yo", label: "Yoruba" },
+  { code: "zu", label: "Zulu" },
+];
 
 const Header = () => {
   const [open, setOpen] = useState(false);
@@ -19,6 +132,48 @@ const Header = () => {
   const [techniques, setTechniques] = useState([]);
   const [seasons, setSeasons] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [selectedLang, setSelectedLang] = useState("en");
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef(null);
+
+  useEffect(() => {
+    const match = document.cookie.match(/googtrans=\/en\/([^;]+)/);
+    if (match && match[1]) {
+      setSelectedLang(match[1]);
+    }
+
+    const handleClickOutside = (e) => {
+      if (langRef.current && !langRef.current.contains(e.target)) {
+        setLangOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleLanguageChange = (code) => {
+    setSelectedLang(code);
+    setLangOpen(false);
+
+    if (code === "en") {
+      document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${window.location.hostname}`;
+    } else {
+      document.cookie = `googtrans=/en/${code}; path=/;`;
+      document.cookie = `googtrans=/en/${code}; path=/; domain=.${window.location.hostname}`;
+    }
+
+    const combo = document.querySelector(".goog-te-combo");
+    if (combo) {
+      combo.value = code === "en" ? "" : code;
+      combo.dispatchEvent(new Event("change", { bubbles: true }));
+      if (code === "en") {
+        window.location.reload();
+      }
+    } else {
+      window.location.reload();
+    }
+  };
 
   const { inquiries, getTotalItems } = useInquiry();
 
@@ -103,32 +258,32 @@ const Header = () => {
           : "bg-[#FFFEF5] border-gray-100 py-4"
       }`}
     >
-      <Container>
-        <div className="flex items-center justify-between px-3 lg:px-0">
+      <div className="w-full px-3 lg:px-[42px]">
+        <div className="flex items-center justify-between gap-[2px] xl:gap-[14px]">
           {/* Logo */}
-          <Link href="/" className="flex items-end gap-2 z-50">
+          <Link href="/" className="flex items-end gap-2 z-50 shrink-0">
             <img
               src="/images/logo/logo.png"
               alt="Malani Impex Logo"
-              className="w-10 h-10 object-contain"
+              className="w-9 h-9 xl:w-10 xl:h-10 object-contain"
             />
-            <div className="flex items-baseline">
-              <span className="text-3xl md:text-[42px] text-[#666141] leading-none">
+            <div className="flex items-baseline notranslate">
+              <span className="text-2xl xl:text-[40px] text-[#666141] leading-none">
                 malani
               </span>
-              <span className="ml-1 text-[#666141] text-sm md:text-xl font-light">
+              <span className="ml-1 text-[#666141] text-xs xl:text-xl font-light">
                 impex inc.
               </span>
             </div>
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:block">
-            <ul className="flex gap-6 items-center">
+          <nav className="hidden lg:flex flex-1 min-w-0 justify-center">
+            <ul className="flex gap-3 xl:gap-5 items-center justify-center flex-wrap lg:flex-nowrap">
               {navLinks.map((link) => (
                 <li
                   key={link.name}
-                  className="relative py-2"
+                  className="relative py-2 min-w-0"
                   onMouseEnter={() =>
                     link.submenu && setActiveDropdown(link.name)
                   }
@@ -137,22 +292,22 @@ const Header = () => {
                   {link.href && !link.submenu ? (
                     <Link
                       href={link.href}
-                      className="text-[14px] font-medium hover:text-[#666141] transition-colors"
+                      className="text-[12px] xl:text-[14px] font-medium whitespace-nowrap hover:text-[#666141] transition-colors"
                     >
                       {link.name}
                     </Link>
                   ) : link.href && link.submenu ? (
                     <Link
                       href={link.href}
-                      className="text-[14px] font-medium flex items-center gap-0.5 hover:text-[#666141] transition-colors"
+                      className="text-[12px] xl:text-[14px] font-medium whitespace-nowrap flex items-center gap-0.5 hover:text-[#666141] transition-colors"
                     >
                       {link.name}
-                      <ChevronDown className="w-3 h-3" />
+                      <ChevronDown className="w-3 h-3 shrink-0" />
                     </Link>
                   ) : (
-                    <span className="text-[14px] font-medium flex items-center gap-0.5 cursor-default hover:text-[#666141] transition-colors">
+                    <span className="text-[12px] xl:text-[14px] font-medium whitespace-nowrap flex items-center gap-0.5 cursor-default hover:text-[#666141] transition-colors">
                       {link.name}
-                      <ChevronDown className="w-3 h-3" />
+                      <ChevronDown className="w-3 h-3 shrink-0" />
                     </span>
                   )}
 
@@ -177,7 +332,40 @@ const Header = () => {
           </nav>
 
           {/* Desktop Right (Hidden on Mobile) */}
-          <div className="hidden lg:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-2 xl:gap-4 shrink-0">
+            {/* Language Dropdown */}
+            <div className="relative notranslate" ref={langRef}>
+              <button
+                type="button"
+                onClick={() => setLangOpen(!langOpen)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#666141]/25 text-[12px] xl:text-[13px] font-medium whitespace-nowrap text-[#666141] hover:bg-[#666141]/5 transition-colors"
+                aria-label="Select Language"
+              >
+                <Globe className="w-4 h-4 shrink-0" />
+                <span>{selectedLang.toUpperCase()}</span>
+                <ChevronDown className="w-3 h-3 shrink-0" />
+              </button>
+
+              {langOpen && (
+                <div className="absolute right-0 top-full mt-2 w-48 max-h-64 overflow-y-auto bg-[#FFFEF5] border border-[#666141]/15 rounded-xl shadow-xl py-1.5 z-50">
+                  {LANGUAGES.map((lang) => (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => handleLanguageChange(lang.code)}
+                      className={`w-full text-left px-4 py-2 text-sm transition-colors ${
+                        selectedLang === lang.code
+                          ? "bg-[#666141] text-white font-medium"
+                          : "text-gray-700 hover:bg-[#666141]/10 hover:text-[#666141]"
+                      }`}
+                    >
+                      {lang.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <Link href="/cart" className="relative group">
               <ShoppingBag className="w-6 h-6 text-[#666141] group-hover:scale-110 transition-transform" />
               {getTotalItems() > 0 && (
@@ -191,7 +379,7 @@ const Header = () => {
 
             <Link
               href="/contact"
-              className="flex items-center gap-2 bg-[#666141] text-white px-5 py-3 rounded-full text-[12px] font-medium hover:bg-[#5a563d] transition-colors shadow-sm active:scale-95"
+              className="flex items-center gap-2 bg-[#666141] text-white px-4 xl:px-5 py-3 rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 hover:bg-[#5a563d] transition-colors shadow-sm active:scale-95"
             >
               Contact Us <ArrowRight className="w-4 h-4" />
             </Link>
@@ -228,7 +416,7 @@ const Header = () => {
           </div>
 
         </div>
-      </Container>
+      </div>
 
       {/* Mobile Menu Overlay */}
       {open && (
@@ -297,6 +485,28 @@ const Header = () => {
               />
               Visit us on Alibaba
             </a>
+
+            {/* Mobile Language Selector */}
+            <div className="notranslate">
+              <label className="flex items-center gap-2 text-sm font-medium text-[#666141] mb-2">
+                <Globe className="w-4 h-4" />
+                Language
+              </label>
+              <select
+                value={selectedLang}
+                onChange={(e) => {
+                  handleLanguageChange(e.target.value);
+                  setOpen(false);
+                }}
+                className="w-full px-4 py-3 rounded-lg border border-[#666141]/20 bg-white text-[#666141] text-sm outline-none"
+              >
+                {LANGUAGES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {lang.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             {/* Mobile Contact Button */}
             <Link

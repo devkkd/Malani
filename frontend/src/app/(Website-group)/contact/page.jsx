@@ -313,7 +313,7 @@ const ContactPage = () => {
                 <div className="space-y-2">
                   <h4 className="text-black font-medium">Contact Us</h4>
                   <p className="text-gray-600">+91-141-2398641<br></br>+91-141-2401352</p>
-                  <p className="text-gray-600">malani.inc@gmail.com2</p>
+                  <p className="text-gray-600">malani.inc@gmail.com</p>
                   {/* <p className="text-gray-600">wholesale@malaniimpex.com</p> */}
                 </div>
 

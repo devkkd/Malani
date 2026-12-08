@@ -6,6 +6,7 @@ import Image from 'next/image';
 
 const AllSeasonsPage = () => {
   const [seasonsData, setSeasonsData] = useState([]);
+  console.log("seasondata",seasonsData)
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -52,7 +53,7 @@ const AllSeasonsPage = () => {
                 <div className="flex flex-col md:flex-row justify-between items-start gap-8 mb-8">
                   <div className="space-y-3 max-w-4xl">
                     <h2 className="text-4xl md:text-5xl text-black leading-tight">
-                      {season.title || season.name}
+                      { season.name}
                     </h2>
                     {season.subtitle && (
                       <h3 className="text-2xl md:text-3xl text-[#666141] font-normal opacity-90">
@@ -104,14 +105,14 @@ const AllSeasonsPage = () => {
               </div>
             ))}
           </div>
-
-        </div>
+     </div>
       </Container>
       <Container>
         <EthicalData />
       </Container>
     </section>
   );
+
 };
 
 export default AllSeasonsPage;

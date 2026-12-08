@@ -32,10 +32,10 @@ export default function AdminHeader({ onMenuClick }) {
         {/* Right: Notifications & Profile */}
         <div className="flex items-center space-x-4">
           {/* Notifications */}
-          <button className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors">
+          {/* <button className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors">
             <Bell size={22} className="text-gray-600" />
             <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-          </button>
+          </button> */}
 
           {/* Profile */}
           <div className="flex items-center space-x-3 pl-4 border-l border-gray-200">

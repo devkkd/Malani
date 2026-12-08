@@ -268,9 +268,9 @@ const HomePage = () => {
 
               {/* Stat 3 */}
               <div className="space-y-2 px-4 lg:border-r border-[#666141]/20">
-                <h3 className="text-4xl md:text-5xl text-black leading-tight">43 Years</h3>
+                <h3 className="text-4xl md:text-5xl text-black leading-tight">1500+</h3>
                 <p className="text-black text-sm md:text-base font-medium">
-                  Of Authentic Heritage & Excellence
+                 Containers Shipped Yearly
                 </p>
               </div>
 
@@ -286,7 +286,7 @@ const HomePage = () => {
               <div className="space-y-2 px-4">
                 <h3 className="text-4xl md:text-5xl text-black leading-tight">10,000+</h3>
                 <p className="text-black text-sm md:text-base font-medium">
-                  Products Handcrafted Annually
+                  Products Handcrafted Monthly
                 </p>
               </div>
 
@@ -442,11 +442,15 @@ const HomePage = () => {
             {/* Video Placeholder Box */}
             <div className="w-full aspect-[16/6.5] bg-black/5 mt-8 rounded-sm overflow-hidden relative group cursor-pointer">
               {/* Replace this div with your <video> tag or Youtube Embed */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-20 h-20 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                  <div className="w-0 h-0 border-t-[15px] border-t-transparent border-l-[25px] border-l-white border-b-[15px] border-b-transparent ml-2"></div>
-                </div>
-              </div>
+            
+             <video
+              src="/videos/Malani1Vedio.mp4"
+              controls
+             playsInline
+             preload="metadata"
+            className="w-full h-full object-cover block"
+             />
+             
               {/* Optional: Add an image tag here for the thumbnail */}
               {/* <img src="/path-to-thumbnail.jpg" className="w-full h-full object-cover" /> */}
             </div>

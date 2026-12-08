@@ -251,9 +251,9 @@ const AboutPage = () => {
 
                                 {/* Stat 3 */}
                                 <div className="space-y-2 px-4 lg:border-r border-[#666141]/20">
-                                    <h3 className="text-4xl md:text-5xl text-black leading-tight">43 Years</h3>
+                                    <h3 className="text-4xl md:text-5xl text-black leading-tight">1500+</h3>
                                     <p className="text-black text-sm md:text-base font-medium">
-                                        Of Authentic Heritage & Excellence
+                                        Containers Shipped Yearly
                                     </p>
                                 </div>
 
@@ -269,7 +269,7 @@ const AboutPage = () => {
                                 <div className="space-y-2 px-4">
                                     <h3 className="text-4xl md:text-5xl text-black leading-tight">10,000+</h3>
                                     <p className="text-black text-sm md:text-base font-medium">
-                                        Products Handcrafted Annually
+                                        Products Handcrafted Monthly 
                                     </p>
                                 </div>
 

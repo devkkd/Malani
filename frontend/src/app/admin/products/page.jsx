@@ -7,6 +7,8 @@ import Image from 'next/image';
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
+  const [techniques, setTechniques] = useState([]);
+  const [seasons, setSeasons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterTechnique, setFilterTechnique] = useState('');
@@ -19,12 +21,29 @@ export default function ProductsPage() {
   const fetchProducts = async () => {
     try {
       const token = localStorage.getItem('adminToken');
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await response.json();
+      const headers = { 'Authorization': `Bearer ${token}` };
+
+      const [prodRes, techRes, seasonRes] = await Promise.all([
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, { headers }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/techniques`, { headers }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/seasons`, { headers })
+      ]);
+
+      const [data, techData, seasonData] = await Promise.all([
+        prodRes.json(),
+        techRes.json(),
+        seasonRes.json()
+      ]);
+
       if (data.success) {
         setProducts(data.data);
+        console.log(data)
+      }
+      if (techData.success) {
+        setTechniques(techData.data);
+      }
+      if (seasonData.success) {
+        setSeasons(seasonData.data);
       }
     } catch (error) {
       toast.error('Failed to fetch products');
@@ -105,7 +124,9 @@ export default function ProductsPage() {
           className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
         >
           <option value="">All Techniques</option>
-          {/* Will be populated dynamically */}
+          {techniques.map(tech => (
+            <option key={tech._id} value={tech._id}>{tech.name}</option>
+          ))}
         </select>
 
         <select
@@ -114,8 +135,9 @@ export default function ProductsPage() {
           className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
         >
           <option value="">All Seasons</option>
-          <option value="none">No Season</option>
-          {/* Will be populated dynamically */}
+          {seasons.map(season => (
+            <option key={season._id} value={season._id}>{season.name}</option>
+          ))}
         </select>
       </div>
 

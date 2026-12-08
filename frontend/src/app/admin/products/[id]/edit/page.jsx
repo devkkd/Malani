@@ -1,9 +1,10 @@
 "use client";
 import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
+import ImageUpload from '@/components/admin/ImageUpload';
 
 export default function EditProductPage({ params }) {
   const { id } = use(params);
@@ -13,6 +14,7 @@ export default function EditProductPage({ params }) {
   const [product, setProduct] = useState(null);
   const [techniques, setTechniques] = useState([]);
   const [seasons, setSeasons] = useState([]);
+  const [categories, setCategories] = useState([]);
 
   useEffect(() => {
     fetchData();
@@ -21,39 +23,98 @@ export default function EditProductPage({ params }) {
   const fetchData = async () => {
     try {
       const token = localStorage.getItem('adminToken');
-      
-      // Fetch product
-      const productRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${id}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const productData = await productRes.json();
-      
-      // Fetch techniques
-      const techRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/techniques`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const techData = await techRes.json();
-      
-      // Fetch seasons
-      const seasonRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/seasons`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const seasonData = await seasonRes.json();
+      const headers = { 'Authorization': `Bearer ${token}` };
 
-      if (productData.success) {
-        setProduct(productData.data);
+      const [productRes, techRes, seasonRes, catRes] = await Promise.all([
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${id}`, { headers }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/techniques`, { headers }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/seasons`, { headers }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories`, { headers })
+      ]);
+
+      const [productData, techData, seasonData, catData] = await Promise.all([
+        productRes.json(),
+        techRes.json(),
+        seasonRes.json(),
+        catRes.json()
+      ]);
+
+      if (productData.success && productData.data) {
+        const p = productData.data;
+        setProduct({
+          name: p.name || '',
+          slug: p.slug || '',
+          modelNumber: p.modelNumber || '',
+          brandName: p.brandName || 'Malani Impex Inc',
+          technique: p.technique?._id || p.technique || '',
+          season: p.season?._id || p.season || '',
+          category: p.category?._id || p.category || '',
+          description: p.description || '',
+          images: p.images && p.images.length > 0
+            ? p.images.map(img => ({
+                url: img.url || '',
+                alt: img.alt || '',
+                isPrimary: Boolean(img.isPrimary)
+              }))
+            : [{ url: '', alt: '', isPrimary: true }],
+          pricingTiers: p.pricingTiers && p.pricingTiers.length > 0
+            ? p.pricingTiers.map(tier => ({
+                minQuantity: tier.minQuantity ?? 0,
+                maxQuantity: tier.maxQuantity ?? 0,
+                pricePerUnit: tier.pricePerUnit ?? 0,
+                label: tier.label || ''
+              }))
+            : [{ minQuantity: 100, maxQuantity: 299, pricePerUnit: 0, label: '' }],
+          sizes: p.sizes && p.sizes.length > 0
+            ? p.sizes.map(s => ({
+                size: s.size || '',
+                dimensions: s.dimensions || '',
+                available: s.available ?? true
+              }))
+            : [{ size: '', dimensions: '', available: true }],
+          specifications: {
+            material: p.specifications?.material || '',
+            fabric: p.specifications?.fabric || '',
+            pattern: p.specifications?.pattern || '',
+            style: p.specifications?.style || '',
+            shape: p.specifications?.shape || '',
+            use: p.specifications?.use || '',
+            closureType: p.specifications?.closureType || '',
+            colorTechnique: p.specifications?.colorTechnique || '',
+            placeOfOrigin: p.specifications?.placeOfOrigin || 'India'
+          },
+          features: p.features && p.features.length > 0 ? p.features : [''],
+          customization: {
+            available: p.customization?.available ?? true,
+            options: p.customization?.options && p.customization.options.length > 0
+              ? p.customization.options
+              : [''],
+            bulkOrdersWithDesign: p.customization?.bulkOrdersWithDesign ?? false
+          },
+          oemService: p.oemService || 'Available',
+          craftDetails: {
+            process: p.craftDetails?.process || '',
+            technique: p.craftDetails?.technique || '',
+            timeToCreate: p.craftDetails?.timeToCreate || '',
+            artisanInfo: p.craftDetails?.artisanInfo || ''
+          },
+          inStock: p.inStock ?? true,
+          featured: p.featured ?? false,
+          active: p.active ?? true
+        });
       }
-      if (techData.success) {
-        setTechniques(techData.data);
-      }
-      if (seasonData.success) {
-        setSeasons(seasonData.data);
-      }
+      if (techData.success) setTechniques(techData.data);
+      if (seasonData.success) setSeasons(seasonData.data);
+      if (catData.success) setCategories(catData.data);
     } catch (error) {
       toast.error('Failed to fetch data');
     } finally {
       setLoading(false);
     }
+  };
+
+  const generateSlug = (name) => {
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   };
 
   const handleSubmit = async (e) => {
@@ -62,13 +123,29 @@ export default function EditProductPage({ params }) {
 
     try {
       const token = localStorage.getItem('adminToken');
+      const submitData = {
+        ...product,
+        season: product.season || null,
+        category: product.category || null,
+        images: product.images.filter(img => img.url && img.url.trim()),
+        sizes: product.sizes.filter(s => s.size && s.size.trim()),
+        pricingTiers: product.pricingTiers.filter(
+          t => t.minQuantity !== '' && !Number.isNaN(Number(t.minQuantity))
+        ),
+        features: product.features.filter(f => f && f.trim()),
+        customization: {
+          ...product.customization,
+          options: product.customization.options.filter(o => o && o.trim())
+        }
+      };
+
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(product)
+        body: JSON.stringify(submitData)
       });
 
       const data = await response.json();
@@ -98,6 +175,92 @@ export default function EditProductPage({ params }) {
       specifications: {
         ...prev.specifications,
         [field]: value
+      }
+    }));
+  };
+
+  const handleCraftChange = (field, value) => {
+    setProduct(prev => ({
+      ...prev,
+      craftDetails: {
+        ...prev.craftDetails,
+        [field]: value
+      }
+    }));
+  };
+
+  const addImage = () => {
+    setProduct(prev => ({
+      ...prev,
+      images: [...prev.images, { url: '', alt: '', isPrimary: false }]
+    }));
+  };
+
+  const removeImage = (index) => {
+    setProduct(prev => ({
+      ...prev,
+      images: prev.images.filter((_, i) => i !== index)
+    }));
+  };
+
+  const addPricingTier = () => {
+    setProduct(prev => ({
+      ...prev,
+      pricingTiers: [...prev.pricingTiers, { minQuantity: 0, maxQuantity: 0, pricePerUnit: 0, label: '' }]
+    }));
+  };
+
+  const removePricingTier = (index) => {
+    setProduct(prev => ({
+      ...prev,
+      pricingTiers: prev.pricingTiers.filter((_, i) => i !== index)
+    }));
+  };
+
+  const addSize = () => {
+    setProduct(prev => ({
+      ...prev,
+      sizes: [...prev.sizes, { size: '', dimensions: '', available: true }]
+    }));
+  };
+
+  const removeSize = (index) => {
+    setProduct(prev => ({
+      ...prev,
+      sizes: prev.sizes.filter((_, i) => i !== index)
+    }));
+  };
+
+  const addFeature = () => {
+    setProduct(prev => ({
+      ...prev,
+      features: [...prev.features, '']
+    }));
+  };
+
+  const removeFeature = (index) => {
+    setProduct(prev => ({
+      ...prev,
+      features: prev.features.filter((_, i) => i !== index)
+    }));
+  };
+
+  const addCustomizationOption = () => {
+    setProduct(prev => ({
+      ...prev,
+      customization: {
+        ...prev.customization,
+        options: [...prev.customization.options, '']
+      }
+    }));
+  };
+
+  const removeCustomizationOption = (index) => {
+    setProduct(prev => ({
+      ...prev,
+      customization: {
+        ...prev.customization,
+        options: prev.customization.options.filter((_, i) => i !== index)
       }
     }));
   };
@@ -146,16 +309,34 @@ export default function EditProductPage({ params }) {
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h2 className="text-lg font-medium text-gray-900 mb-4">Basic Information</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+              <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Product Name *
                 </label>
                 <input
                   type="text"
                   value={product.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
+                  onChange={(e) => setProduct(prev => ({
+                    ...prev,
+                    name: e.target.value,
+                    slug: prev.slug || generateSlug(e.target.value)
+                  }))}
                   required
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Slug *
+                </label>
+                <input
+                  type="text"
+                  value={product.slug}
+                  onChange={(e) => handleChange('slug', e.target.value)}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., hand-block-printed-cotton-cushion-cover"
                 />
               </div>
 
@@ -165,7 +346,7 @@ export default function EditProductPage({ params }) {
                 </label>
                 <input
                   type="text"
-                  value={product.modelNumber || ''}
+                  value={product.modelNumber}
                   onChange={(e) => handleChange('modelNumber', e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
                 />
@@ -177,7 +358,7 @@ export default function EditProductPage({ params }) {
                 </label>
                 <input
                   type="text"
-                  value={product.brandName || ''}
+                  value={product.brandName}
                   onChange={(e) => handleChange('brandName', e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
                 />
@@ -185,10 +366,10 @@ export default function EditProductPage({ params }) {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Technique *
+                  Technique * (Mandatory)
                 </label>
                 <select
-                  value={product.technique?._id || product.technique}
+                  value={product.technique}
                   onChange={(e) => handleChange('technique', e.target.value)}
                   required
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
@@ -202,16 +383,32 @@ export default function EditProductPage({ params }) {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Season
+                  Season (Optional)
                 </label>
                 <select
-                  value={product.season?._id || product.season || ''}
+                  value={product.season}
                   onChange={(e) => handleChange('season', e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
                 >
-                  <option value="">No Season</option>
+                  
                   {seasons.map(season => (
                     <option key={season._id} value={season._id}>{season.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Category (Optional)
+                </label>
+                <select
+                  value={product.category}
+                  onChange={(e) => handleChange('category', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                >
+                  <option value="">No Category</option>
+                  {categories.map(cat => (
+                    <option key={cat._id} value={cat._id}>{cat.name}</option>
                   ))}
                 </select>
               </div>
@@ -221,7 +418,7 @@ export default function EditProductPage({ params }) {
                   Description
                 </label>
                 <textarea
-                  value={product.description || ''}
+                  value={product.description}
                   onChange={(e) => handleChange('description', e.target.value)}
                   rows="4"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none resize-none"
@@ -230,17 +427,234 @@ export default function EditProductPage({ params }) {
             </div>
           </div>
 
+          {/* Images */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-medium text-gray-900">Product Images</h2>
+              <button
+                type="button"
+                onClick={addImage}
+                className="flex items-center gap-2 text-sm text-[#666141] hover:text-[#555135]"
+              >
+                <Plus size={16} />
+                Add Image
+              </button>
+            </div>
+
+            {product.images.map((image, index) => (
+              <div key={index} className="mb-6 last:mb-0 p-4 border border-gray-200 rounded-lg">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium text-gray-700">
+                    Image {index + 1} {image.isPrimary && <span className="text-[#666141]">(Primary)</span>}
+                  </h3>
+                  {product.images.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      className="text-red-600 hover:text-red-700"
+                    >
+                      <X size={20} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-4">
+                  <ImageUpload
+                    key={`${index}-${image.url}`}
+                    existingUrl={image.url}
+                    onUploadComplete={(url) => {
+                      const newImages = [...product.images];
+                      newImages[index].url = url;
+                      setProduct({ ...product, images: newImages });
+                    }}
+                  />
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Alt Text
+                    </label>
+                    <input
+                      type="text"
+                      value={image.alt}
+                      onChange={(e) => {
+                        const newImages = [...product.images];
+                        newImages[index].alt = e.target.value;
+                        setProduct({ ...product, images: newImages });
+                      }}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                      placeholder="Describe the image for accessibility"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={image.isPrimary}
+                      onChange={(e) => {
+                        const newImages = product.images.map((img, i) => ({
+                          ...img,
+                          isPrimary: i === index ? e.target.checked : false
+                        }));
+                        setProduct({ ...product, images: newImages });
+                      }}
+                      className="w-4 h-4 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                    />
+                    <span className="text-sm text-gray-700">Set as Primary Image</span>
+                  </label>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Pricing Tiers */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-medium text-gray-900">B2B Pricing Tiers</h2>
+              <button
+                type="button"
+                onClick={addPricingTier}
+                className="flex items-center gap-2 text-sm text-[#666141] hover:text-[#555135]"
+              >
+                <Plus size={16} />
+                Add Tier
+              </button>
+            </div>
+
+            {product.pricingTiers.map((tier, index) => (
+              <div key={index} className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4 last:mb-0 p-4 border border-gray-200 rounded-lg">
+                <input
+                  type="number"
+                  value={tier.minQuantity}
+                  onChange={(e) => {
+                    const newTiers = [...product.pricingTiers];
+                    newTiers[index].minQuantity = parseInt(e.target.value) || 0;
+                    setProduct({ ...product, pricingTiers: newTiers });
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="Min Qty"
+                />
+                <input
+                  type="number"
+                  value={tier.maxQuantity}
+                  onChange={(e) => {
+                    const newTiers = [...product.pricingTiers];
+                    newTiers[index].maxQuantity = parseInt(e.target.value) || 0;
+                    setProduct({ ...product, pricingTiers: newTiers });
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="Max Qty"
+                />
+                <input
+                  type="number"
+                  value={tier.pricePerUnit}
+                  onChange={(e) => {
+                    const newTiers = [...product.pricingTiers];
+                    newTiers[index].pricePerUnit = parseFloat(e.target.value) || 0;
+                    setProduct({ ...product, pricingTiers: newTiers });
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="Price/Unit"
+                />
+                <input
+                  type="text"
+                  value={tier.label}
+                  onChange={(e) => {
+                    const newTiers = [...product.pricingTiers];
+                    newTiers[index].label = e.target.value;
+                    setProduct({ ...product, pricingTiers: newTiers });
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="Label"
+                />
+                {product.pricingTiers.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removePricingTier(index)}
+                    className="text-red-600 hover:text-red-700"
+                  >
+                    <X size={20} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Sizes */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-medium text-gray-900">Available Sizes</h2>
+              <button
+                type="button"
+                onClick={addSize}
+                className="flex items-center gap-2 text-sm text-[#666141] hover:text-[#555135]"
+              >
+                <Plus size={16} />
+                Add Size
+              </button>
+            </div>
+
+            {product.sizes.map((size, index) => (
+              <div key={index} className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 last:mb-0 p-4 border border-gray-200 rounded-lg">
+                <input
+                  type="text"
+                  value={size.size}
+                  onChange={(e) => {
+                    const newSizes = [...product.sizes];
+                    newSizes[index].size = e.target.value;
+                    setProduct({ ...product, sizes: newSizes });
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder='e.g., 12" x 12"'
+                />
+                <input
+                  type="text"
+                  value={size.dimensions}
+                  onChange={(e) => {
+                    const newSizes = [...product.sizes];
+                    newSizes[index].dimensions = e.target.value;
+                    setProduct({ ...product, sizes: newSizes });
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="30cm x 30cm"
+                />
+                <label className="flex items-center gap-2 px-4">
+                  <input
+                    type="checkbox"
+                    checked={size.available}
+                    onChange={(e) => {
+                      const newSizes = [...product.sizes];
+                      newSizes[index].available = e.target.checked;
+                      setProduct({ ...product, sizes: newSizes });
+                    }}
+                    className="w-4 h-4 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                  />
+                  <span className="text-sm text-gray-700">Available</span>
+                </label>
+                {product.sizes.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeSize(index)}
+                    className="text-red-600 hover:text-red-700"
+                  >
+                    <X size={20} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
           {/* Specifications */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 className="text-lg font-medium text-gray-900 mb-4">Specifications</h2>
+            <h2 className="text-lg font-medium text-gray-900 mb-4">Product Specifications</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Material</label>
                 <input
                   type="text"
-                  value={product.specifications?.material || ''}
+                  value={product.specifications.material}
                   onChange={(e) => handleSpecChange('material', e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Cotton"
                 />
               </div>
 
@@ -248,9 +662,10 @@ export default function EditProductPage({ params }) {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Fabric</label>
                 <input
                   type="text"
-                  value={product.specifications?.fabric || ''}
+                  value={product.specifications.fabric}
                   onChange={(e) => handleSpecChange('fabric', e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., 100% Cotton"
                 />
               </div>
 
@@ -258,9 +673,10 @@ export default function EditProductPage({ params }) {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Pattern</label>
                 <input
                   type="text"
-                  value={product.specifications?.pattern || ''}
+                  value={product.specifications.pattern}
                   onChange={(e) => handleSpecChange('pattern', e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Floral, Geometric"
                 />
               </div>
 
@@ -268,9 +684,54 @@ export default function EditProductPage({ params }) {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Style</label>
                 <input
                   type="text"
-                  value={product.specifications?.style || ''}
+                  value={product.specifications.style}
                   onChange={(e) => handleSpecChange('style', e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Traditional, Modern"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Shape</label>
+                <input
+                  type="text"
+                  value={product.specifications.shape}
+                  onChange={(e) => handleSpecChange('shape', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Square, Rectangle"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Use</label>
+                <input
+                  type="text"
+                  value={product.specifications.use}
+                  onChange={(e) => handleSpecChange('use', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Home Decoration"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Closure Type</label>
+                <input
+                  type="text"
+                  value={product.specifications.closureType}
+                  onChange={(e) => handleSpecChange('closureType', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Zipper, Button"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Color Technique</label>
+                <input
+                  type="text"
+                  value={product.specifications.colorTechnique}
+                  onChange={(e) => handleSpecChange('colorTechnique', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Natural Dyes"
                 />
               </div>
 
@@ -278,7 +739,7 @@ export default function EditProductPage({ params }) {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Place of Origin</label>
                 <input
                   type="text"
-                  value={product.specifications?.placeOfOrigin || ''}
+                  value={product.specifications.placeOfOrigin}
                   onChange={(e) => handleSpecChange('placeOfOrigin', e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
                 />
@@ -286,39 +747,217 @@ export default function EditProductPage({ params }) {
             </div>
           </div>
 
-          {/* Status */}
+          {/* Features */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 className="text-lg font-medium text-gray-900 mb-4">Status</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-medium text-gray-900">Product Features</h2>
+              <button
+                type="button"
+                onClick={addFeature}
+                className="flex items-center gap-2 text-sm text-[#666141] hover:text-[#555135]"
+              >
+                <Plus size={16} />
+                Add Feature
+              </button>
+            </div>
+
+            {product.features.map((feature, index) => (
+              <div key={index} className="flex gap-2 mb-3 last:mb-0">
+                <input
+                  type="text"
+                  value={feature}
+                  onChange={(e) => {
+                    const newFeatures = [...product.features];
+                    newFeatures[index] = e.target.value;
+                    setProduct({ ...product, features: newFeatures });
+                  }}
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Eco-friendly, Handmade"
+                />
+                {product.features.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeFeature(index)}
+                    className="text-red-600 hover:text-red-700"
+                  >
+                    <X size={20} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Customization Options */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 className="text-lg font-medium text-gray-900 mb-4">Customization Options</h2>
             <div className="space-y-4">
-              <label className="flex items-center gap-3">
+              <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  checked={product.active}
-                  onChange={(e) => handleChange('active', e.target.checked)}
-                  className="w-5 h-5 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                  checked={product.customization.available}
+                  onChange={(e) => setProduct(prev => ({
+                    ...prev,
+                    customization: { ...prev.customization, available: e.target.checked }
+                  }))}
+                  className="w-4 h-4 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
                 />
-                <span className="text-sm font-medium text-gray-700">Active</span>
+                <span className="text-sm text-gray-700">Customization Available</span>
               </label>
 
-              <label className="flex items-center gap-3">
+              <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  checked={product.featured}
-                  onChange={(e) => handleChange('featured', e.target.checked)}
-                  className="w-5 h-5 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                  checked={product.customization.bulkOrdersWithDesign}
+                  onChange={(e) => setProduct(prev => ({
+                    ...prev,
+                    customization: { ...prev.customization, bulkOrdersWithDesign: e.target.checked }
+                  }))}
+                  className="w-4 h-4 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
                 />
-                <span className="text-sm font-medium text-gray-700">Featured</span>
+                <span className="text-sm text-gray-700">Bulk Orders with Custom Design</span>
               </label>
 
-              <label className="flex items-center gap-3">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-medium text-gray-700">Customization Options</label>
+                  <button
+                    type="button"
+                    onClick={addCustomizationOption}
+                    className="text-sm text-[#666141] hover:text-[#555135]"
+                  >
+                    <Plus size={16} className="inline" /> Add Option
+                  </button>
+                </div>
+
+                {product.customization.options.map((option, index) => (
+                  <div key={index} className="flex gap-2 mb-2 last:mb-0">
+                    <input
+                      type="text"
+                      value={option}
+                      onChange={(e) => {
+                        const newOptions = [...product.customization.options];
+                        newOptions[index] = e.target.value;
+                        setProduct(prev => ({
+                          ...prev,
+                          customization: { ...prev.customization, options: newOptions }
+                        }));
+                      }}
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                      placeholder="e.g., Custom Size, Custom Color"
+                    />
+                    {product.customization.options.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeCustomizationOption(index)}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <X size={20} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Craft Details */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 className="text-lg font-medium text-gray-900 mb-4">Craft Details</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Process</label>
                 <input
-                  type="checkbox"
-                  checked={product.inStock}
-                  onChange={(e) => handleChange('inStock', e.target.checked)}
-                  className="w-5 h-5 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                  type="text"
+                  value={product.craftDetails.process}
+                  onChange={(e) => handleCraftChange('process', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Hand Block Printing"
                 />
-                <span className="text-sm font-medium text-gray-700">In Stock</span>
-              </label>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Technique</label>
+                <input
+                  type="text"
+                  value={product.craftDetails.technique}
+                  onChange={(e) => handleCraftChange('technique', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Traditional Wooden Blocks"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Time to Create</label>
+                <input
+                  type="text"
+                  value={product.craftDetails.timeToCreate}
+                  onChange={(e) => handleCraftChange('timeToCreate', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., 2-3 days"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Artisan Info</label>
+                <input
+                  type="text"
+                  value={product.craftDetails.artisanInfo}
+                  onChange={(e) => handleCraftChange('artisanInfo', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                  placeholder="e.g., Made by skilled artisans"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* OEM Service & Status */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 className="text-lg font-medium text-gray-900 mb-4">Additional Settings</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">OEM Service</label>
+                <select
+                  value={product.oemService}
+                  onChange={(e) => handleChange('oemService', e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                >
+                  <option value="Available">Available</option>
+                  <option value="Not Available">Not Available</option>
+                  <option value="Customizable">Customizable</option>
+                </select>
+              </div>
+
+              <div className="space-y-3">
+                <label className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={product.inStock}
+                    onChange={(e) => handleChange('inStock', e.target.checked)}
+                    className="w-5 h-5 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                  />
+                  <span className="text-sm font-medium text-gray-700">In Stock</span>
+                </label>
+
+                <label className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={product.featured}
+                    onChange={(e) => handleChange('featured', e.target.checked)}
+                    className="w-5 h-5 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                  />
+                  <span className="text-sm font-medium text-gray-700">Featured</span>
+                </label>
+
+                <label className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={product.active}
+                    onChange={(e) => handleChange('active', e.target.checked)}
+                    className="w-5 h-5 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                  />
+                  <span className="text-sm font-medium text-gray-700">Active</span>
+                </label>
+              </div>
             </div>
           </div>
 
