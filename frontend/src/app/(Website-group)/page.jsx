@@ -1,6 +1,5 @@
 "use client";
-// import React, { useState } from 'react';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -27,40 +26,6 @@ const EthicalFoundation = dynamic(
 const HomePage = () => {
   // --- STATE: Slider Logic ---
   const [currentSlide, setCurrentSlide] = useState(0);
-
- const videoContainerRef = useRef(null);
-const videoRef = useRef(null);
-
-useEffect(() => {
-  const container = videoContainerRef.current;
-  const video = videoRef.current;
-
-  if (!container || !video) return;
-
-  const observer = new IntersectionObserver(
-    async ([entry]) => {
-      if (entry.isIntersecting) {
-        try {
-          video.muted = true;
-          await video.play();
-        } catch (error) {
-          console.log("Autoplay Error:", error);
-        }
-      } else {
-        video.pause();
-      }
-    },
-    {
-      threshold: 0.3,
-    }
-  );
-
-  observer.observe(container);
-
-  return () => {
-    observer.disconnect();
-  };
-}, []);
 
   // Dummy Slider Images
   const slides = [
@@ -475,20 +440,13 @@ useEffect(() => {
             </div>
 
             {/* Video Placeholder Box */}
-            <div   ref={videoContainerRef} className="w-full aspect-[16/6.5] bg-black/5 mt-8 rounded-sm overflow-hidden relative group cursor-pointer">
+            <div className="w-full aspect-[16/6.5] bg-black/5 mt-8 rounded-sm overflow-hidden relative group cursor-pointer">
               {/* Replace this div with your <video> tag or Youtube Embed */}
-            
-             <video
-              ref={videoRef}
-              src="/videos/Malani1Vedio.mp4"
-              controls
-               loop
-               disablePictureInPicture
-             playsInline
-             preload="metadata"
-            className="w-full h-full object-cover block"
-             />
-             
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-20 h-20 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                  <div className="w-0 h-0 border-t-[15px] border-t-transparent border-l-[25px] border-l-white border-b-[15px] border-b-transparent ml-2"></div>
+                </div>
+              </div>
               {/* Optional: Add an image tag here for the thumbnail */}
               {/* <img src="/path-to-thumbnail.jpg" className="w-full h-full object-cover" /> */}
             </div>

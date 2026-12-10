@@ -1,8 +1,42 @@
 "use client";
+import { useRef, useEffect } from 'react';
 import Container from '@/components/website/Container';
 import EthicalFoundation from '@/components/website/EthicalData';
 
 const AboutPage = () => {
+    const videoContainerRef = useRef(null);
+    const videoRef = useRef(null);
+
+    useEffect(() => {
+        const container = videoContainerRef.current;
+        const video = videoRef.current;
+
+        if (!container || !video) return;
+
+        const observer = new IntersectionObserver(
+            async ([entry]) => {
+                if (entry.isIntersecting) {
+                    try {
+                        video.muted = true;
+                        await video.play();
+                    } catch (error) {
+                        console.log("Autoplay Error:", error);
+                    }
+                } else {
+                    video.pause();
+                }
+            },
+            {
+                threshold: 0.3,
+            }
+        );
+
+        observer.observe(container);
+
+        return () => {
+            observer.disconnect();
+        };
+    }, []);
     const timelineData = [
         {
             year: "1981",
@@ -428,6 +462,25 @@ const AboutPage = () => {
                                 ))}
                             </div>
                         </div>
+                        {/* --- Video Box --- */}
+                        <div className="py-8 border-t border-[#666141]/20">
+                            <div
+                                ref={videoContainerRef}
+                                className="w-full aspect-[16/6.5] bg-black/5 rounded-sm overflow-hidden relative group cursor-pointer"
+                            >
+                                <video
+                                    ref={videoRef}
+                                    src="/videos/Malani1Vedio.mp4"
+                                    controls
+                                    loop
+                                    disablePictureInPicture
+                                    playsInline
+                                    preload="metadata"
+                                    className="w-full h-full object-cover block"
+                                />
+                            </div>
+                        </div>
+
                         {/* --- Section: Our Promise --- */}
                         <div className="py-8 border-t border-[#666141]/20 ">
 
