@@ -14,112 +14,102 @@ const API = process.env.NEXT_PUBLIC_API_URL;
 const BlogContent = () => {
   const searchParams = useSearchParams();
 
-  const [blogs,      setBlogs]      = useState([]);
- 
-  const [loading,    setLoading]    = useState(true);
-
-  const activeCategory = searchParams.get("category") || "all";
-  const activeLanguage = searchParams.get("language")  || "all";
-
-  const buildUrl = (key, value) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value === "all") params.delete(key);
-    else params.set(key, value);
-    const qs = params.toString();
-    return `/blog${qs ? `?${qs}` : ""}`;
-  };
+  const [blogs,          setBlogs]          = useState([]);
+  const [loading,        setLoading]        = useState(true);
+  const [activeCategory, setActiveCategory] = useState(searchParams.get("category") || "all");
+  const [activeLanguage, setActiveLanguage] = useState(searchParams.get("language") || "all");
 
   const blogUrl = (blog) => {
-    const cat  = blog.techniqueCategorySlug || "general";
-    const lang = blog.language              || "english";
+    const cat = blog.techniqueCategorySlug || "general";
+    const lang = blog.language || "english";
     return `/blog/${cat}/${lang}/${blog.slug}`;
   };
 
 
 
-useEffect(() => {
-  const fetchBlogs = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/blogs?limit=50`);
-      const data = await res.json();
+  useEffect(() => {
+    const fetchBlogs = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch(`${API}/blogs?limit=50`);
+        const data = await res.json();
 
-      if (data.success) {
-        setBlogs(data.data);
+        if (data.success) {
+          setBlogs(data.data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch blogs:", err);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      console.error("Failed to fetch blogs:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
 
-  fetchBlogs();
-}, []);
+    fetchBlogs();
+  }, []);
 
 
-  
 
-const categoryOptions = [
-  { value: "all", label: "All Categories" },
 
-  ...Array.from(
-    new Map(
-      blogs
-        .filter(
-          (blog) =>
-            blog.techniqueCategorySlug 
-          
-        )
-        .map((blog) => [
-          blog.techniqueCategorySlug,
-          {
-            value: blog.techniqueCategorySlug,
-            label: blog.techniqueCategoryName||(blog.techniqueCategorySlug === "general"
+  const categoryOptions = [
+    { value: "all", label: "All Categories" },
+
+    ...Array.from(
+      new Map(
+        blogs
+          .filter(
+            (blog) =>
+              blog.techniqueCategorySlug
+
+          )
+          .map((blog) => [
+            blog.techniqueCategorySlug,
+            {
+              value: blog.techniqueCategorySlug,
+              label: blog.techniqueCategoryName || (blog.techniqueCategorySlug === "general"
                 ? "General"
                 : blog.techniqueCategorySlug),
-          },
-        ])
-    ).values()
-  ),
-];
+            },
+          ])
+      ).values()
+    ),
+  ];
 
-const languageOptions = [
-  { value: "all", label: "All Languages" },
+  const languageOptions = [
+    { value: "all", label: "All Languages" },
 
-  ...Array.from(
-    new Map(
-      blogs
-        .filter((blog) => blog.language)
-        .map((blog) => [
-          blog.language,
-          {
-            value: blog.language,
-            label:
-              blog.language.charAt(0).toUpperCase() +
-              blog.language.slice(1),
-          },
-        ])
-    ).values()
-  ),
-];
+    ...Array.from(
+      new Map(
+        blogs
+          .filter((blog) => blog.language)
+          .map((blog) => [
+            blog.language,
+            {
+              value: blog.language,
+              label:
+                blog.language.charAt(0).toUpperCase() +
+                blog.language.slice(1),
+            },
+          ])
+      ).values()
+    ),
+  ];
 
-// Selected category aur language ke according blogs filter honge
-const filteredBlogs = blogs.filter((blog) => {
-  const categoryMatch =
-    activeCategory === "all" ||
-    blog.techniqueCategorySlug === activeCategory;
+  // Selected category aur language ke according blogs filter honge
+  const filteredBlogs = blogs.filter((blog) => {
+    const categoryMatch =
+      activeCategory === "all" ||
+      blog.techniqueCategorySlug === activeCategory;
 
-  const languageMatch =
-    activeLanguage === "all" ||
-    blog.language === activeLanguage;
+    const languageMatch =
+      activeLanguage === "all" ||
+      blog.language === activeLanguage;
 
-  return categoryMatch && languageMatch;
-});
+    return categoryMatch && languageMatch;
+  });
 
-// Featured aur remaining blogs
-const featured = filteredBlogs.find((b) => b.featured);
-const rest = filteredBlogs.filter((b) => b !== featured);
+  // Featured aur remaining blogs
+  const featured = filteredBlogs.find((b) => b.featured);
+  const rest = filteredBlogs.filter((b) => b !== featured);
 
   return (
     <section className="w-full bg-[#FFFEF5] py-16 px-4 md:px-8 min-h-screen">
@@ -142,15 +132,17 @@ const rest = filteredBlogs.filter((b) => b !== featured);
             </div>
             <div className="flex flex-wrap gap-2">
               {categoryOptions.map((opt) => (
-                <Link key={opt.value} href={buildUrl("category", opt.value)}
-                  className={`px-4 py-1.5 rounded-full text-sm border transition-all duration-200 ${
-                    activeCategory === opt.value
-                      ? "bg-[#666141] text-[#FFFEF5] border-[#666141]"
-                      : "bg-transparent text-[#666141] border-[#666141]/30 hover:border-[#666141]"
-                  }`}
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setActiveCategory(opt.value)}
+                  className={`px-4 py-1.5 rounded-full text-sm border transition-all duration-200 ${activeCategory === opt.value
+                    ? "bg-[#666141] text-[#FFFEF5] border-[#666141]"
+                    : "bg-transparent text-[#666141] border-[#666141]/30 hover:border-[#666141]"
+                    }`}
                 >
                   {opt.label}
-                </Link>
+                </button>
               ))}
             </div>
           </div>
@@ -161,16 +153,18 @@ const rest = filteredBlogs.filter((b) => b !== featured);
               <Globe size={12} /> Language
             </div>
             <div className="flex flex-wrap gap-2">
-              {languageOptions.map((lang)=> (
-                <Link key={lang.value} href={buildUrl("language", lang.value)}
-                  className={`px-4 py-1.5 rounded-full text-sm border transition-all duration-200 ${
-                    activeLanguage === lang.value
-                      ? "bg-[#666141] text-[#FFFEF5] border-[#666141]"
-                      : "bg-transparent text-[#666141] border-[#666141]/30 hover:border-[#666141]"
-                  }`}
+              {languageOptions.map((lang) => (
+                <button
+                  key={lang.value}
+                  type="button"
+                  onClick={() => setActiveLanguage(lang.value)}
+                  className={`px-4 py-1.5 rounded-full text-sm border transition-all duration-200 ${activeLanguage === lang.value
+                    ? "bg-[#666141] text-[#FFFEF5] border-[#666141]"
+                    : "bg-transparent text-[#666141] border-[#666141]/30 hover:border-[#666141]"
+                    }`}
                 >
                   {lang.label}
-                </Link>
+                </button>
               ))}
             </div>
           </div>
@@ -191,9 +185,16 @@ const rest = filteredBlogs.filter((b) => b !== featured);
                 {languageOptions.find((l) => l.value === activeLanguage)?.label || activeLanguage}
               </span>
             )}
-            <Link href="/blog" className="text-xs text-black/40 hover:text-black underline ml-1">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory("all");
+                setActiveLanguage("all");
+              }}
+              className="text-xs text-black/40 hover:text-black underline ml-1"
+            >
               Clear filters
-            </Link>
+            </button>
           </div>
         )}
 
@@ -206,7 +207,16 @@ const rest = filteredBlogs.filter((b) => b !== featured);
         ) : filteredBlogs.length === 0 ? (
           <div className="text-center py-32 text-[#666141]/60 text-lg">
             No blog posts found.{" "}
-            <Link href="/blog" className="underline text-[#666141]">Clear filters</Link>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory("all");
+                setActiveLanguage("all");
+              }}
+              className="underline text-[#666141]"
+            >
+              Clear filters
+            </button>
           </div>
         ) : (
           <>

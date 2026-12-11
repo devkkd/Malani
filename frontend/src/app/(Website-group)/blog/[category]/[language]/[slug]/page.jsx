@@ -1,123 +1,125 @@
-"use client";
-import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { use } from "react";
+import { notFound } from "next/navigation";
 import Container from "@/components/website/Container";
-import { Clock, ArrowLeft, Tag, BookOpen, Globe, Layers } from "lucide-react";
+import { Clock, ArrowLeft, Globe, Layers } from "lucide-react";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+const BASE = "https://www.malaniimpexinc.com";
+const API =
+  process.env.NODE_ENV === "production"
+    ? `${BASE}/api`
+    : process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
-export default function BlogPostPage({ params }) {
-  const { slug, category, language } = use(params);
-  const [blog,     setBlog]     = useState(null);
-  const [loading,  setLoading]  = useState(true);
-  const [notFound, setNotFound] = useState(false);
+async function getBlog(slug) {
+  try {
+    const res = await fetch(`${API}/blogs/${slug}`, {
+      next: { revalidate: 60 },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.success && data.data ? data.data : null;
+  } catch {
+    return null;
+  }
+}
 
-  useEffect(() => {
-    if (!slug) return;
-    const fetchBlog = async () => {
-      try {
-        const res  = await fetch(`${API}/blogs/${slug}`);
-        const data = await res.json();
-        if (data.success && data.data) {
-          setBlog(data.data);
-          injectSchema(data.data);
-        } else {
-          setNotFound(true);
-        }
-      } catch (err) {
-        console.error("Failed to fetch blog:", err);
-        setNotFound(true);
-      } finally {
-        setLoading(false);
-      }
+function getValidatedBlog(blog, category, language) {
+  if (!blog) return null;
+  const actualCat = blog.techniqueCategorySlug || "general";
+  const actualLang = blog.language || "english";
+  if (category !== actualCat || language !== actualLang) return null;
+  return { blog, actualCat, actualLang };
+}
+
+export async function generateMetadata({ params }) {
+  const { category, language, slug } = await params;
+  const rawBlog = await getBlog(slug);
+  const validated = getValidatedBlog(rawBlog, category, language);
+
+  if (!validated) {
+    return {
+      title: "Post Not Found – Malani Impex",
     };
-    fetchBlog();
-  }, [slug]);
+  }
 
-  const injectSchema = (b) => {
-    const existing = document.getElementById("blog-jsonld");
-    if (existing) existing.remove();
+  const { blog, actualCat, actualLang } = validated;
+  const canonicalUrl = `${BASE}/blog/${actualCat}/${actualLang}/${blog.slug}`;
+  const title = `${blog.seo?.metaTitle || blog.title} – Malani Impex`;
+  const description = blog.seo?.metaDescription || blog.excerpt || "";
 
-    const schema = b.seo?.schemaMarkup
-      ? b.seo.schemaMarkup
-      : JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BlogPosting",
-          headline: b.title,
-          description: b.seo?.metaDescription || b.excerpt || "",
-          image: b.coverImage?.url || "",
-          inLanguage: b.language || "english",
-          author: {
-            "@type": "Organization",
-            name: b.author || "Malani Impex",
-            url: "https://www.malaniimpexinc.com",
-          },
-          publisher: {
-            "@type": "Organization",
-            name: "Malani Impex",
-            logo: {
-              "@type": "ImageObject",
-              url: "https://www.malaniimpexinc.com/images/logo/MalaniLogo.png",
-            },
-          },
-          datePublished: b.publishedAt,
-          dateModified: b.updatedAt,
-          mainEntityOfPage: {
-            "@type": "WebPage",
-            "@id": `https://www.malaniimpexinc.com/blog/${b.techniqueCategorySlug || "general"}/${b.language || "english"}/${b.slug}`,
-          },
-          keywords: (b.seo?.keywords || b.tags || []).join(", "),
-          about: b.techniqueCategoryName
-            ? { "@type": "Thing", name: b.techniqueCategoryName }
-            : undefined,
-        });
-
-    const script = document.createElement("script");
-    script.id    = "blog-jsonld";
-    script.type  = "application/ld+json";
-    script.text  = schema;
-    document.head.appendChild(script);
-
-    document.title = `${b.seo?.metaTitle || b.title} – Malani Impex`;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.setAttribute("content", b.seo?.metaDescription || b.excerpt || "");
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      type: "article",
+      images: blog.coverImage?.url ? [{ url: blog.coverImage.url }] : [],
+    },
   };
+}
 
-  if (loading) {
-    return (
-      <section className="w-full bg-[#FFFEF5] min-h-screen py-16 px-4 md:px-8">
-        <Container>
-          <div className="flex flex-col items-center justify-center py-32">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#666141]" />
-            <p className="text-[#666141] mt-4 text-lg">Loading post…</p>
-          </div>
-        </Container>
-      </section>
-    );
+export default async function BlogPostPage({ params }) {
+  const { category, language, slug } = await params;
+  const rawBlog = await getBlog(slug);
+  const validated = getValidatedBlog(rawBlog, category, language);
+
+  if (!validated) {
+    notFound();
   }
 
-  if (notFound || !blog) {
-    return (
-      <section className="w-full bg-[#FFFEF5] min-h-screen py-16 px-4 md:px-8">
-        <Container>
-          <div className="text-center py-32">
-            <BookOpen size={48} className="text-[#666141]/30 mx-auto mb-4" />
-            <h1 className="text-2xl text-black mb-4">Post not found</h1>
-            <Link href="/blog" className="text-[#666141] hover:underline">← Back to Blog</Link>
-          </div>
-        </Container>
-      </section>
-    );
-  }
+  const { blog, actualCat, actualLang } = validated;
+
+  const schema = blog.seo?.schemaMarkup
+    ? blog.seo.schemaMarkup
+    : JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: blog.title,
+        description: blog.seo?.metaDescription || blog.excerpt || "",
+        image: blog.coverImage?.url || "",
+        inLanguage: actualLang,
+        author: {
+          "@type": "Organization",
+          name: blog.author || "Malani Impex",
+          url: BASE,
+        },
+        publisher: {
+          "@type": "Organization",
+          name: "Malani Impex",
+          logo: {
+            "@type": "ImageObject",
+            url: `${BASE}/images/logo/MalaniLogo.png`,
+          },
+        },
+        datePublished: blog.publishedAt,
+        dateModified: blog.updatedAt,
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": `${BASE}/blog/${actualCat}/${actualLang}/${blog.slug}`,
+        },
+        keywords: (blog.seo?.keywords || blog.tags || []).join(", "),
+        about: blog.techniqueCategoryName
+          ? { "@type": "Thing", name: blog.techniqueCategoryName }
+          : undefined,
+      });
 
   const formattedDate = new Date(blog.publishedAt).toLocaleDateString("en-US", {
-    year: "numeric", month: "long", day: "numeric",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
   });
 
   return (
     <article className="w-full bg-[#FFFEF5] py-12 px-4 md:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: schema }}
+      />
       <Container>
         {/* ── Back + Breadcrumb ── */}
         <div className="mb-8 flex flex-wrap items-center gap-2 text-sm text-black/40">
@@ -167,11 +169,6 @@ export default function BlogPostPage({ params }) {
                 <Globe size={10} /> {blog.language}
               </Link>
             )}
-            {/* {(blog.tags || []).slice(0, 2).map((tag) => (
-              <span key={tag} className="flex items-center gap-1 text-xs text-[#666141] border border-[#666141]/20 px-3 py-1 rounded-full">
-                <Tag size={10} /> {tag}
-              </span>
-            ))} */}
           </div>
 
           {/* ── Title ── */}
