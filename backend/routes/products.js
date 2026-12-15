@@ -166,6 +166,53 @@ router.post('/', protect, async (req, res) => {
   }
 });
 
+// Duplicate product (Admin only)
+router.post('/:id/duplicate', protect, async (req, res) => {
+  try {
+    const original = await Product.findById(req.params.id).lean();
+    if (!original) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+
+    const baseName = (original.name || 'Product').replace(/\s*\(Copy\s*\d+\)$/i, '').trim();
+    const baseSlug = (original.slug || 'product').replace(/-copy-\d+$/, '');
+    const escapedSlug = baseSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const existingCopies = await Product.find({
+      slug: new RegExp(`^${escapedSlug}-copy-\\d+$`),
+    })
+      .select('slug')
+      .lean();
+
+    let maxCopy = 0;
+    for (const copy of existingCopies) {
+      const match = copy.slug.match(/-copy-(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxCopy) maxCopy = num;
+      }
+    }
+    const nextNumber = maxCopy + 1;
+
+    const { _id, createdAt, updatedAt, __v, ...rest } = original;
+    const copyData = {
+      ...rest,
+      name: `${baseName} (Copy ${nextNumber})`,
+      slug: `${baseSlug}-copy-${nextNumber}`,
+    };
+
+    const duplicated = await Product.create(copyData);
+    const populatedProduct = await Product.findById(duplicated._id)
+      .populate('technique', 'name slug')
+      .populate('season', 'name slug')
+      .populate('category', 'name slug');
+
+    res.status(201).json({ success: true, data: populatedProduct });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+});
+
 // Update product (Admin only)
 router.put('/:id', protect, async (req, res) => {
   try {

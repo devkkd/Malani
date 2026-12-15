@@ -173,7 +173,14 @@ export default function ProductViewPage({ params }) {
             {product.description && (
               <div className="mt-4">
                 <label className="text-sm font-medium text-gray-500">Description</label>
-                <p className="text-gray-900 mt-1">{product.description}</p>
+                {/<[a-z][\s\S]*>/i.test(product.description) ? (
+                  <div
+                    className="text-gray-900 mt-1 leading-relaxed [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:my-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:my-2 [&_h3]:text-lg [&_h3]:font-medium [&_h3]:my-1.5 [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-1.5"
+                    dangerouslySetInnerHTML={{ __html: product.description }}
+                  />
+                ) : (
+                  <p className="text-gray-900 mt-1 whitespace-pre-line">{product.description}</p>
+                )}
               </div>
             )}
           </div>

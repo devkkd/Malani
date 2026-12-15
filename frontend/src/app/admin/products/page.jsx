@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Search, Eye, Package } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Eye, Package, Copy } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -13,6 +13,7 @@ export default function ProductsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterTechnique, setFilterTechnique] = useState('');
   const [filterSeason, setFilterSeason] = useState('');
+  const [duplicatingId, setDuplicatingId] = useState(null);
 
   useEffect(() => {
     fetchProducts();
@@ -69,6 +70,31 @@ export default function ProductsPage() {
       }
     } catch (error) {
       toast.error('Failed to delete');
+    }
+  };
+
+  const handleDuplicate = async (id) => {
+    if (duplicatingId) return;
+    setDuplicatingId(id);
+
+    const token = localStorage.getItem('adminToken');
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${id}/duplicate`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        toast.success(`Duplicated as "${data.data?.name || 'Copy'}"!`);
+        fetchProducts();
+      } else {
+        toast.error(data.message || 'Failed to duplicate product');
+      }
+    } catch (error) {
+      toast.error('Failed to duplicate product');
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -240,6 +266,14 @@ export default function ProductsPage() {
                       >
                         <Edit2 size={18} />
                       </Link>
+                      <button
+                        onClick={() => handleDuplicate(product._id)}
+                        disabled={duplicatingId === product._id}
+                        className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors disabled:opacity-50"
+                        title="Duplicate"
+                      >
+                        <Copy size={18} />
+                      </button>
                       <button
                         onClick={() => handleDelete(product._id)}
                         className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"

@@ -5,6 +5,7 @@ import { ArrowLeft, Save, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 import ImageUpload from '@/components/admin/ImageUpload';
+import RichTextEditor from '@/components/admin/RichTextEditor';
 
 export default function EditProductPage({ params }) {
   const { id } = use(params);
@@ -319,7 +320,7 @@ export default function EditProductPage({ params }) {
                   onChange={(e) => setProduct(prev => ({
                     ...prev,
                     name: e.target.value,
-                    slug: prev.slug || generateSlug(e.target.value)
+                    slug: generateSlug(e.target.value)
                   }))}
                   required
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
@@ -417,11 +418,10 @@ export default function EditProductPage({ params }) {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Description
                 </label>
-                <textarea
+                <RichTextEditor
                   value={product.description}
-                  onChange={(e) => handleChange('description', e.target.value)}
-                  rows="4"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none resize-none"
+                  onChange={(val) => handleChange('description', val)}
+                  placeholder="Detailed product description..."
                 />
               </div>
             </div>
