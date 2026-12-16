@@ -4,6 +4,12 @@ import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
 
+const normalizeIdArray = (val) => {
+  if (!val) return [];
+  const arr = Array.isArray(val) ? val : [val];
+  return arr.map((v) => (typeof v === 'object' && v?._id ? v._id : v)).filter(Boolean);
+};
+
 // Get all products with filters (Public)
 router.get('/', async (req, res) => {
   try {
@@ -14,7 +20,7 @@ router.get('/', async (req, res) => {
     if (technique) query.technique = technique;
     if (season) {
       if (season === 'none') {
-        query.season = null;
+        query.$or = [{ season: { $size: 0 } }, { season: null }];
       } else {
         query.season = season;
       }
@@ -143,7 +149,11 @@ router.post('/', protect, async (req, res) => {
   try {
     // Clean up empty/null refs so Mongoose doesn't complain
     const body = { ...req.body };
-    if (!body.season) body.season = undefined;
+    body.technique = normalizeIdArray(body.technique);
+    if (body.technique.length === 0) {
+      return res.status(400).json({ success: false, message: 'At least one technique is required' });
+    }
+    body.season = normalizeIdArray(body.season);
     if (!body.category) body.category = undefined;
 
     const product = await Product.create(body);
@@ -197,6 +207,8 @@ router.post('/:id/duplicate', protect, async (req, res) => {
     const { _id, createdAt, updatedAt, __v, ...rest } = original;
     const copyData = {
       ...rest,
+      technique: normalizeIdArray(original.technique),
+      season: normalizeIdArray(original.season),
       name: `${baseName} (Copy ${nextNumber})`,
       slug: `${baseSlug}-copy-${nextNumber}`,
     };
@@ -217,7 +229,15 @@ router.post('/:id/duplicate', protect, async (req, res) => {
 router.put('/:id', protect, async (req, res) => {
   try {
     const body = { ...req.body };
-    if (!body.season) body.season = undefined;
+    if (body.technique !== undefined) {
+      body.technique = normalizeIdArray(body.technique);
+      if (body.technique.length === 0) {
+        return res.status(400).json({ success: false, message: 'At least one technique is required' });
+      }
+    }
+    if (body.season !== undefined) {
+      body.season = normalizeIdArray(body.season);
+    }
     if (!body.category) body.category = undefined;
 
     const product = await Product.findByIdAndUpdate(

@@ -23,6 +23,7 @@ const SingleProductPage = ({ params }) => {
         const response = await fetch(apiUrl);
         const data = await response.json();
 
+
         if (data.success && data.data) {
           setProduct(data.data);
           // Set first image as active
@@ -61,14 +62,14 @@ const SingleProductPage = ({ params }) => {
 
   return (
     <section className="w-full bg-[#FFFEF5] min-h-screen pb-20">
- 
+
       <Container className="pt-8 md:pt-12">
         <div className="grid grid-cols-1 lg:grid-cols-10 gap-12 lg:gap-24 mb-20">
 
           {/* ================= LEFT: IMAGE GALLERY ================= */}
           <div className="lg:col-span-5 ">
 
-          
+
 
             {/* Main Image */}
             <div className="relative w-full aspect-square bg-gray-100 rounded-xl overflow-hidden border border-[#666141]/5 shadow-sm">
@@ -91,7 +92,7 @@ const SingleProductPage = ({ params }) => {
                 </div>
               )}
             </div>
-              {/* Thumbnails */}
+            {/* Thumbnails */}
             {product.images && product.images.length > 0 && (
               <div className="flex flex-row gap-4 overflow-x-auto py-2 no-scrollbar">
                 {product.images.map((img, idx) => (
@@ -140,22 +141,83 @@ const SingleProductPage = ({ params }) => {
                   {product.name}
                 </h1>
 
-                {/* Model Number */}
-                {product.modelNumber && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-500">Model:</span>
-                    <span className="text-sm font-semibold text-[#666141]">{product.modelNumber}</span>
-                  </div>
-                )}
+
 
                 {/* Optional: Price or Category Tag */}
-                <div className="flex items-center gap-3">
-                  <span className="px-3 py-1 bg-[#E9E4B5]/40 text-[#666141] text-xs font-semibold rounded-md uppercase tracking-wide">
-                    {product.season?.name || "All Season"}
-                  </span>
-                  {product.technique?.name && (
-                    <span className="text-sm text-gray-500">| {product.technique.name}</span>
+                <div className="flex flex-col items-start gap-3">
+                  <div className="flex flex-col items-start gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {(Array.isArray(product.season) ? product.season : product.season ? [product.season] : []).filter((s) => s?.name).length > 0 ? (
+                        (Array.isArray(product.season) ? product.season : [product.season])
+                          .filter((s) => s?.name)
+                          .map((s, idx) => (
+                            <span
+                              key={s._id || idx}
+                              className="px-3 py-1 bg-[#E9E4B5]/40 text-[#666141] text-xs font-semibold rounded-md uppercase tracking-wide"
+                            >
+                              {s.name}
+                            </span>
+                          ))
+                      ) : (
+                        <span className="px-3 py-1 bg-[#E9E4B5]/40 text-[#666141] text-xs font-semibold rounded-md uppercase tracking-wide">
+                          All Season
+                        </span>
+                      )}
+                    </div>
+                    {((Array.isArray(product.technique) && product.technique.some((t) => t?.name)) || product.technique?.name) && (
+                      <div className="flex flex-wrap gap-2">
+                        {(Array.isArray(product.technique) ? product.technique : [product.technique])
+                          .filter((t) => t?.name)
+                          .map((t, idx) => (
+                            <span
+                              key={t._id || idx}
+                              className="px-3 py-1 bg-[#E9E4B5]/40 text-[#666141] text-xs font-semibold rounded-md uppercase tracking-wide"
+                            >
+                              {t.name}
+                            </span>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Model Number */}
+                  {product.modelNumber && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-gray-500">Model:</span>
+                      <span className="text-sm font-semibold text-[#666141]">{product.modelNumber}</span>
+                    </div>
                   )}
+
+
+                  {/* Price and MOQ */}
+                  {(Number(product.pricingTiers?.[0]?.pricePerUnit) > 0 ||
+                    Number(product.pricingTiers?.[0]?.minQuantity) > 0) && (
+                      <div className="flex items-center gap-6">
+
+                        {/* Price */}
+                        {Number(product.pricingTiers?.[0]?.pricePerUnit) > 0 && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-gray-500">Price:</span>
+                            <p className="text-base font-semibold text-[#666141]">
+                              ${Number(product.pricingTiers[0].pricePerUnit).toFixed(2)} 
+                            <span className="text-sm text-gray-500"> /unit</span>
+
+                            </p>
+                          </div>
+                        )}
+
+                        {/* MOQ */}
+                        {Number(product.pricingTiers?.[0]?.minQuantity) > 0 && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-gray-500">MOQ:</span>
+                            <p className="text-base font-semibold text-[#666141]">
+                              {product.pricingTiers[0].minQuantity}
+                            </p>
+                          </div>
+                        )}
+
+                      </div>
+                    )}
                 </div>
               </div>
 
@@ -200,7 +262,14 @@ const SingleProductPage = ({ params }) => {
               {/* Column 1 */}
               <div className="p-0">
                 <DetailRow label="Model Number" value={product.modelNumber} />
-                <DetailRow label="Technique" value={product.technique?.name} />
+                <DetailRow
+                  label="Technique"
+                  value={
+                    Array.isArray(product.technique)
+                      ? product.technique.map((t) => t?.name).filter(Boolean).join(", ")
+                      : product.technique?.name
+                  }
+                />
                 <DetailRow label="Material" value={product.specifications?.material} />
                 <DetailRow label="Pattern" value={product.specifications?.pattern} />
               </div>
@@ -210,12 +279,16 @@ const SingleProductPage = ({ params }) => {
                 <DetailRow label="Style" value={product.specifications?.style} />
                 <DetailRow label="Shape" value={product.specifications?.shape} />
                 <DetailRow label="Closure Type" value={product.specifications?.closureType} />
+                <DetailRow label="Fabric" value={product.specifications?.fabric} />
+
+
+
               </div>
 
               {/* Column 3 */}
               <div className="p-0 sm:col-span-2 lg:col-span-1">
                 <DetailRow
-                  label="Available Sizes"
+                  label="Size"
                   value={
                     product.sizes?.filter(s => s.size && s.size.trim()).length > 0
                       ? product.sizes.filter(s => s.size && s.size.trim()).map(s => s.size).join(', ')
@@ -231,14 +304,38 @@ const SingleProductPage = ({ params }) => {
                       : null
                   }
                 />
+
+
               </div>
 
             </div>
           </div>
 
+
+          {/* Only shown when customization is available */}
+
+          {product.customization?.options?.length > 0 && (
+            <div className="mt-2 bg-[#FFFCEA] rounded-xl border border-[#666141]/10 p-6 sm:p-8">
+              <h4 className="text-lg text-[#666141] font-serif mb-4">
+                Customization Options
+              </h4>
+              <div className="flex flex-wrap gap-2">
+                {product.customization.options.map((option, idx) => (
+                  <span
+                    key={idx}
+                    className="text-sm sm:text-base font-medium text-[#2c2c2c] break-words"
+                  >
+                    {option}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Key Features (only shown if non-empty features exist) */}
+
           {product.features?.filter(f => f && f.trim()).length > 0 && (
-            <div className="mt-8 bg-[#FFFCEA] rounded-xl border border-[#666141]/10 p-6 sm:p-8">
+            <div className="mt-2 bg-[#FFFCEA] rounded-xl border border-[#666141]/10 p-6 sm:p-8">
               <h4 className="text-lg text-[#666141] font-serif mb-4">Features</h4>
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {product.features

@@ -163,11 +163,19 @@ export default function ProductViewPage({ params }) {
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-500">Technique</label>
-                <p className="text-gray-900 mt-1">{product.technique?.name || 'N/A'}</p>
+                <p className="text-gray-900 mt-1">
+                  {Array.isArray(product.technique)
+                    ? (product.technique.map(t => t?.name).filter(Boolean).join(', ') || 'N/A')
+                    : (product.technique?.name || 'N/A')}
+                </p>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-500">Season</label>
-                <p className="text-gray-900 mt-1">{product.season?.name || 'N/A'}</p>
+                <p className="text-gray-900 mt-1">
+                  {Array.isArray(product.season)
+                    ? (product.season.map(s => s?.name).filter(Boolean).join(', ') || 'N/A')
+                    : (product.season?.name || 'N/A')}
+                </p>
               </div>
             </div>
             {product.description && (

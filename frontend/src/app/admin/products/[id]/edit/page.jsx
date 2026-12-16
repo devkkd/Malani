@@ -1,7 +1,7 @@
 "use client";
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect, use, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Save, Plus, X } from 'lucide-react';
+import { ArrowLeft, Save, Plus, X, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 import ImageUpload from '@/components/admin/ImageUpload';
@@ -16,6 +16,23 @@ export default function EditProductPage({ params }) {
   const [techniques, setTechniques] = useState([]);
   const [seasons, setSeasons] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [techniqueDropdownOpen, setTechniqueDropdownOpen] = useState(false);
+  const techniqueDropdownRef = useRef(null);
+  const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
+  const seasonDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (techniqueDropdownRef.current && !techniqueDropdownRef.current.contains(e.target)) {
+        setTechniqueDropdownOpen(false);
+      }
+      if (seasonDropdownRef.current && !seasonDropdownRef.current.contains(e.target)) {
+        setSeasonDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     fetchData();
@@ -47,31 +64,35 @@ export default function EditProductPage({ params }) {
           slug: p.slug || '',
           modelNumber: p.modelNumber || '',
           brandName: p.brandName || 'Malani Impex Inc',
-          technique: p.technique?._id || p.technique || '',
-          season: p.season?._id || p.season || '',
+          technique: Array.isArray(p.technique)
+            ? p.technique.map(t => t?._id || t).filter(Boolean)
+            : (p.technique ? [p.technique?._id || p.technique] : []),
+          season: Array.isArray(p.season)
+            ? p.season.map(s => s?._id || s).filter(Boolean)
+            : (p.season ? [p.season?._id || p.season] : []),
           category: p.category?._id || p.category || '',
           description: p.description || '',
           images: p.images && p.images.length > 0
             ? p.images.map(img => ({
-                url: img.url || '',
-                alt: img.alt || '',
-                isPrimary: Boolean(img.isPrimary)
-              }))
+              url: img.url || '',
+              alt: img.alt || '',
+              isPrimary: Boolean(img.isPrimary)
+            }))
             : [{ url: '', alt: '', isPrimary: true }],
           pricingTiers: p.pricingTiers && p.pricingTiers.length > 0
             ? p.pricingTiers.map(tier => ({
-                minQuantity: tier.minQuantity ?? 0,
-                maxQuantity: tier.maxQuantity ?? 0,
-                pricePerUnit: tier.pricePerUnit ?? 0,
-                label: tier.label || ''
-              }))
+              minQuantity: tier.minQuantity ?? 0,
+              maxQuantity: tier.maxQuantity ?? 0,
+              pricePerUnit: tier.pricePerUnit ?? 0,
+              label: tier.label || ''
+            }))
             : [{ minQuantity: 100, maxQuantity: 299, pricePerUnit: 0, label: '' }],
           sizes: p.sizes && p.sizes.length > 0
             ? p.sizes.map(s => ({
-                size: s.size || '',
-                dimensions: s.dimensions || '',
-                available: s.available ?? true
-              }))
+              size: s.size || '',
+              dimensions: s.dimensions || '',
+              available: s.available ?? true
+            }))
             : [{ size: '', dimensions: '', available: true }],
           specifications: {
             material: p.specifications?.material || '',
@@ -120,13 +141,17 @@ export default function EditProductPage({ params }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!product.technique || product.technique.length === 0) {
+      toast.error('Please select at least one technique');
+      return;
+    }
     setSaving(true);
 
     try {
       const token = localStorage.getItem('adminToken');
       const submitData = {
         ...product,
-        season: product.season || null,
+        season: product.season || [],
         category: product.category || null,
         images: product.images.filter(img => img.url && img.url.trim()),
         sizes: product.sizes.filter(s => s.size && s.size.trim()),
@@ -365,37 +390,110 @@ export default function EditProductPage({ params }) {
                 />
               </div>
 
-              <div>
+              <div ref={techniqueDropdownRef} className="relative">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Technique * (Mandatory)
+                  Techniques * (Mandatory)
                 </label>
-                <select
-                  value={product.technique}
-                  onChange={(e) => handleChange('technique', e.target.value)}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                <button
+                  type="button"
+                  onClick={() => setTechniqueDropdownOpen((prev) => !prev)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none bg-white flex items-center justify-between text-left"
                 >
-                  <option value="">Select Technique</option>
-                  {techniques.map(tech => (
-                    <option key={tech._id} value={tech._id}>{tech.name}</option>
-                  ))}
-                </select>
+                  <span className={`truncate ${!product.technique || product.technique.length === 0 ? 'text-gray-700' : 'text-gray-900'}`}>
+                    {!product.technique || product.technique.length === 0
+                      ? 'Select Techniques'
+                      : techniques
+                          .filter((t) => product.technique.includes(t._id))
+                          .map((t) => t.name)
+                          .join(', ')}
+                  </span>
+                  <ChevronDown className={`w-4 h-4 text-gray-500 shrink-0 ml-2 transition-transform ${techniqueDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {techniqueDropdownOpen && (
+                  <div className="absolute z-30 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto p-1">
+                    {techniques.length === 0 ? (
+                      <div className="px-3 py-2 text-gray-500">No techniques available</div>
+                    ) : (
+                      techniques.map((tech) => {
+                        const isChecked = (product.technique || []).includes(tech._id);
+                        return (
+                          <label
+                            key={tech._id}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-md text-gray-800 hover:bg-gray-100 cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => {
+                                const current = product.technique || [];
+                                const updated = isChecked
+                                  ? current.filter((tid) => tid !== tech._id)
+                                  : [...current, tech._id];
+                                handleChange('technique', updated);
+                              }}
+                              className="w-4 h-4 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                            />
+                            <span className="truncate">{tech.name}</span>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
               </div>
 
-              <div>
+              <div ref={seasonDropdownRef} className="relative">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Season (Optional)
                 </label>
-                <select
-                  value={product.season}
-                  onChange={(e) => handleChange('season', e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+                <button
+                  type="button"
+                  onClick={() => setSeasonDropdownOpen((prev) => !prev)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none bg-white flex items-center justify-between text-left"
                 >
-                  
-                  {seasons.map(season => (
-                    <option key={season._id} value={season._id}>{season.name}</option>
-                  ))}
-                </select>
+                  <span className={`truncate ${!product.season || product.season.length === 0 ? 'text-gray-700' : 'text-gray-900'}`}>
+                    {!product.season || product.season.length === 0
+                      ? 'Select season'
+                      : seasons
+                          .filter((s) => product.season.includes(s._id))
+                          .map((s) => s.name)
+                          .join(', ')}
+                  </span>
+                  <ChevronDown className={`w-4 h-4 text-gray-500 shrink-0 ml-2 transition-transform ${seasonDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {seasonDropdownOpen && (
+                  <div className="absolute z-30 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto p-1">
+                    {seasons.length === 0 ? (
+                      <div className="px-3 py-2 text-gray-500">No seasons available</div>
+                    ) : (
+                      seasons.map((season) => {
+                        const isChecked = (product.season || []).includes(season._id);
+                        return (
+                          <label
+                            key={season._id}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-md text-gray-800 hover:bg-gray-100 cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => {
+                                const current = product.season || [];
+                                const updated = isChecked
+                                  ? current.filter((sid) => sid !== season._id)
+                                  : [...current, season._id];
+                                handleChange('season', updated);
+                              }}
+                              className="w-4 h-4 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                            />
+                            <span className="truncate">{season.name}</span>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
               </div>
 
               <div>

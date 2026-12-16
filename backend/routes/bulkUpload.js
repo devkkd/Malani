@@ -313,28 +313,31 @@ router.post('/create-products', async (req, res) => {
     // Create each product
     for (const productData of products) {
       try {
-        // Map technique name to ID
-        const techniqueName = productData.technique.toLowerCase();
-        const techniqueId = techniqueMap[techniqueName];
-        
-        if (!techniqueId) {
+        // Map technique name(s) to ID array (supports comma-separated values)
+        const techniqueNames = String(productData.technique || '')
+          .split(',')
+          .map((t) => t.trim().toLowerCase())
+          .filter(Boolean);
+        const techniqueIds = techniqueNames.map((name) => {
+          const tid = techniqueMap[name];
+          if (!tid) throw new Error(`Technique not found: ${name}`);
+          return tid;
+        });
+
+        if (techniqueIds.length === 0) {
           throw new Error(`Technique not found: ${productData.technique}`);
         }
 
-        productData.technique = techniqueId;
+        productData.technique = techniqueIds;
 
-        // Map season name to ID (optional)
-        if (productData.season && productData.season.trim() !== '') {
-          const seasonName = productData.season.toLowerCase().trim();
-          const seasonId = seasonMap[seasonName];
-          if (seasonId) {
-            productData.season = seasonId;
-          } else {
-            delete productData.season; // Remove if not found
-          }
-        } else {
-          delete productData.season;
-        }
+        // Map season name(s) to ID array (optional, supports comma-separated values)
+        const seasonNames = String(productData.season || '')
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean);
+        productData.season = seasonNames
+          .map((name) => seasonMap[name])
+          .filter(Boolean);
 
         // Map category name to ID (optional)
         if (productData.category && productData.category.trim() !== '') {

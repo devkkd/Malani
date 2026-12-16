@@ -12,6 +12,16 @@ export default function InquiryBtn({ product, showViewCart = true }) {
   const inCart = isInCart(product.id || product._id);
   const quantity = getItemQuantity(product.id || product._id);
 
+  const formatNames = (val) => {
+    if (Array.isArray(val)) {
+      return val
+        .map((v) => v?.name || (typeof v === "string" ? v : ""))
+        .filter(Boolean)
+        .join(", ");
+    }
+    return val?.name || (typeof val === "string" ? val : "");
+  };
+
   const handleAddToCart = () => {
     const productData = {
       id: product.id || product._id,
@@ -20,8 +30,8 @@ export default function InquiryBtn({ product, showViewCart = true }) {
       modelNumber: product.modelNumber || product.model_number,
       images: product.images?.map(img => img.url || img) || [],
       category: product.category,
-      season: product.season?.name || product.season,
-      technique: product.technique?.name || product.technique,
+      season: formatNames(product.season),
+      technique: formatNames(product.technique),
       size: product.sizes?.[0]?.size,
       material: product.specifications?.material
     };

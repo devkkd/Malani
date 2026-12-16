@@ -55,7 +55,7 @@ export default function ProductsPage() {
 
   const handleDelete = async (id) => {
     if (!confirm('Are you sure you want to delete this product?')) return;
-    
+
     const token = localStorage.getItem('adminToken');
     try {
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${id}`, {
@@ -100,9 +100,18 @@ export default function ProductsPage() {
 
   const filteredProducts = products.filter(product => {
     const matchesSearch = product?.name?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesTechnique = !filterTechnique || product.technique?._id === filterTechnique;
-    const matchesSeason = !filterSeason || 
-      (filterSeason === 'none' ? !product.season : product.season?._id === filterSeason);
+    const matchesTechnique = !filterTechnique || (
+      Array.isArray(product.technique)
+        ? product.technique.some(t => (t?._id || t) === filterTechnique)
+        : product.technique?._id === filterTechnique
+    );
+    const matchesSeason = !filterSeason || (
+      filterSeason === 'none'
+        ? (Array.isArray(product.season) ? product.season.length === 0 : !product.season)
+        : (Array.isArray(product.season)
+            ? product.season.some(s => (s?._id || s) === filterSeason)
+            : product.season?._id === filterSeason)
+    );
     return matchesSearch && matchesTechnique && matchesSeason;
   });
 
@@ -143,7 +152,7 @@ export default function ProductsPage() {
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
           />
         </div>
-        
+
         <select
           value={filterTechnique}
           onChange={(e) => setFilterTechnique(e.target.value)}
@@ -221,26 +230,51 @@ export default function ProductsPage() {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <span className="px-2 py-1 text-xs font-medium bg-[#E9E4B5] text-[#666141] rounded">
-                      {product.technique?.name || 'N/A'}
-                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {Array.isArray(product.technique) ? (
+                        product.technique.length > 0 ? (
+                          product.technique.map((t, idx) => (
+                            <span key={t?._id || idx} className="px-2 py-1 text-xs font-medium bg-[#E9E4B5] text-[#666141] rounded">
+                              {t?.name || 'N/A'}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="px-2 py-1 text-xs font-medium bg-[#E9E4B5] text-[#666141] rounded">N/A</span>
+                        )
+                      ) : (
+                        <span className="px-2 py-1 text-xs font-medium bg-[#E9E4B5] text-[#666141] rounded">
+                          {product.technique?.name || 'N/A'}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4">
-                    {product.season ? (
-                      <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-700 rounded">
-                        {product.season.name}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-gray-400">No Season</span>
-                    )}
+                    <div className="flex flex-wrap gap-1">
+                      {Array.isArray(product.season) ? (
+                        product.season.length > 0 ? (
+                          product.season.map((s, idx) => (
+                            <span key={s?._id || idx} className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-700 rounded">
+                              {s?.name || 'N/A'}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-sm text-gray-400">No Season</span>
+                        )
+                      ) : product.season ? (
+                        <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-700 rounded">
+                          {product.season.name}
+                        </span>
+                      ) : (
+                        <span className="text-sm text-gray-400">No Season</span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex flex-col gap-1">
-                      <span className={`px-2 py-1 text-xs font-medium rounded inline-block ${
-                        product.active 
-                          ? 'bg-green-100 text-green-700' 
-                          : 'bg-gray-100 text-gray-700'
-                      }`}>
+                      <span className={`px-2 py-1 text-xs font-medium rounded inline-block ${product.active
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-gray-100 text-gray-700'
+                        }`}>
                         {product.active ? 'Active' : 'Inactive'}
                       </span>
                       {product.featured && (

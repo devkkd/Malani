@@ -70,8 +70,18 @@ function CollectionPageInner() {
   // Client-side filtering
   const products = allProducts.filter((p) => {
     if (selectedCategory && p.category?._id !== selectedCategory) return false;
-    if (selectedTechnique && p.technique?._id !== selectedTechnique) return false;
-    if (selectedSeason && p.season?._id !== selectedSeason) return false;
+    if (selectedTechnique) {
+      const matchesTech = Array.isArray(p.technique)
+        ? p.technique.some((t) => (t?._id || t) === selectedTechnique)
+        : p.technique?._id === selectedTechnique;
+      if (!matchesTech) return false;
+    }
+    if (selectedSeason) {
+      const matchesSeason = Array.isArray(p.season)
+        ? p.season.some((s) => (s?._id || s) === selectedSeason)
+        : p.season?._id === selectedSeason;
+      if (!matchesSeason) return false;
+    }
     return true;
   });
 
@@ -88,6 +98,43 @@ function CollectionPageInner() {
     selectedTechnique && techniques.find((t) => t._id === selectedTechnique)?.name,
     selectedSeason && seasons.find((s) => s._id === selectedSeason)?.name,
   ].filter(Boolean);
+
+  // Pick up to 8 products from other collections when a filter is active
+  const otherCollectionProducts = (() => {
+    if (!hasActiveFilters || loading) return [];
+    const currentIds = new Set(products.map((p) => p._id));
+    const candidates = allProducts.filter(
+      (p) => !currentIds.has(p._id) && (!selectedCategory || p.category?._id !== selectedCategory)
+    );
+    const picked = [];
+    const pickedIds = new Set();
+    const seenCategories = new Set();
+
+    // Round 1: 1 product from each different category
+    for (const p of candidates) {
+      if (picked.length >= 8) break;
+      const firstTechId = Array.isArray(p.technique)
+        ? (p.technique[0]?._id || p.technique[0])
+        : p.technique?._id;
+      const catKey = p.category?._id || firstTechId || "other";
+      if (!seenCategories.has(catKey)) {
+        seenCategories.add(catKey);
+        picked.push(p);
+        pickedIds.add(p._id);
+      }
+    }
+
+    // Round 2: fill remaining slots up to 8 from other collections
+    for (const p of candidates) {
+      if (picked.length >= 8) break;
+      if (!pickedIds.has(p._id)) {
+        picked.push(p);
+        pickedIds.add(p._id);
+      }
+    }
+
+    return picked;
+  })();
 
   return (
     <div className="min-h-screen bg-[#FFFEF5]">
@@ -195,6 +242,33 @@ function CollectionPageInner() {
               ))}
             </div>
           )}
+
+          {/* Explore Other Collections (max 8 products from different collections) */}
+          {otherCollectionProducts.length > 0 && (
+            <div className="mt-16 pt-12 border-t border-[#666141]/15">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+                <div>
+                  <h2 className="text-2xl md:text-3xl text-black leading-tight">
+                    Explore Other Collections
+                  </h2>
+                  <p className="text-sm text-[#666141] mt-1">
+                    Discover handcrafted pieces from our other categories
+                  </p>
+                </div>
+                <button
+                  onClick={clearFilters}
+                  className="self-start sm:self-auto text-sm text-[#666141] border border-[#666141]/30 px-5 py-2 rounded-full hover:bg-[#666141] hover:text-white transition-colors"
+                >
+                  View All Collections →
+                </button>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10 items-stretch">
+                {otherCollectionProducts.map((product) => (
+                  <ProductCard key={product._id} product={product} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </Container>
     </div>
@@ -209,9 +283,8 @@ function FilterDropdown({ label, value, options, onChange }) {
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className={`flex items-center gap-2 px-4 py-2.5 rounded-full border text-sm transition-colors ${
-          value ? "bg-[#666141] text-white border-[#666141]" : "bg-white text-gray-700 border-[#666141]/20 hover:border-[#666141]/50"
-        }`}
+        className={`flex items-center gap-2 px-4 py-2.5 rounded-full border text-sm transition-colors ${value ? "bg-[#666141] text-white border-[#666141]" : "bg-white text-gray-700 border-[#666141]/20 hover:border-[#666141]/50"
+          }`}
       >
         {selected ? selected.name : label}
         <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />

@@ -1,7 +1,7 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Plus, X } from 'lucide-react';
+import { ArrowLeft, Plus, X, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 import ImageUpload from '@/components/admin/ImageUpload';
@@ -13,30 +13,47 @@ export default function CreateProductPage() {
   const [techniques, setTechniques] = useState([]);
   const [seasons, setSeasons] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [techniqueDropdownOpen, setTechniqueDropdownOpen] = useState(false);
+  const techniqueDropdownRef = useRef(null);
+  const [seasonDropdownOpen, setSeasonDropdownOpen] = useState(false);
+  const seasonDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (techniqueDropdownRef.current && !techniqueDropdownRef.current.contains(e.target)) {
+        setTechniqueDropdownOpen(false);
+      }
+      if (seasonDropdownRef.current && !seasonDropdownRef.current.contains(e.target)) {
+        setSeasonDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const [formData, setFormData] = useState({
     name: '',
     slug: '',
     modelNumber: '',
     brandName: 'Malani Impex Inc',
-    technique: '',
-    season: '',
+    technique: [],
+    season: [],
     category: '',
     description: '',
-    
+
     // Images
     images: [{ url: '', alt: '', isPrimary: true }],
-    
+
     // Pricing Tiers
     pricingTiers: [
       { minQuantity: 100, maxQuantity: 299, pricePerUnit: 0, label: '' }
     ],
-    
+
     // Sizes
     sizes: [
       { size: '', dimensions: '', available: true }
     ],
-    
+
     // Specifications
     specifications: {
       material: '',
@@ -49,20 +66,20 @@ export default function CreateProductPage() {
       colorTechnique: '',
       placeOfOrigin: 'India'
     },
-    
+
     // Features
     features: [''],
-    
+
     // Customization
     customization: {
       available: true,
       options: [''],
       bulkOrdersWithDesign: true
     },
-    
+
     // OEM Service
     oemService: 'Available',
-    
+
     // Craft Details
     craftDetails: {
       process: '',
@@ -70,7 +87,7 @@ export default function CreateProductPage() {
       timeToCreate: '',
       artisanInfo: ''
     },
-    
+
     // Status
     inStock: true,
     featured: false,
@@ -85,7 +102,7 @@ export default function CreateProductPage() {
     try {
       const token = localStorage.getItem('adminToken');
       const headers = { 'Authorization': `Bearer ${token}` };
-      
+
       const [techRes, seasonRes, catRes] = await Promise.all([
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/techniques`, { headers }),
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/seasons`, { headers }),
@@ -110,15 +127,19 @@ export default function CreateProductPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.technique || formData.technique.length === 0) {
+      toast.error('Please select at least one technique');
+      return;
+    }
     setLoading(true);
 
     try {
       const token = localStorage.getItem('adminToken');
-      
+
       // Clean up data
       const submitData = {
         ...formData,
-        season: formData.season || null,
+        season: formData.season || [],
         category: formData.category || null,
         images: formData.images.filter(img => img.url && img.url.trim()),
         features: formData.features.filter(f => f.trim()),
@@ -252,7 +273,7 @@ export default function CreateProductPage() {
         {/* Basic Information */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
           <h2 className="text-xl font-medium text-gray-900 mb-4">Basic Information</h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -311,37 +332,108 @@ export default function CreateProductPage() {
               />
             </div>
 
-            <div>
+            <div ref={techniqueDropdownRef} className="relative">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Technique * (Mandatory)
+                Techniques *
               </label>
-              <select
-                required
-                value={formData.technique}
-                onChange={(e) => setFormData({ ...formData, technique: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+              <button
+                type="button"
+                onClick={() => setTechniqueDropdownOpen((prev) => !prev)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none bg-white flex items-center justify-between text-left"
               >
-                <option value="">Select Technique</option>
-                {techniques.map(tech => (
-                  <option key={tech._id} value={tech._id}>{tech.name}</option>
-                ))}
-              </select>
+                <span className={`truncate ${formData.technique.length === 0 ? 'text-gray-700' : 'text-gray-900'}`}>
+                  {formData.technique.length === 0
+                    ? 'Select Techniques'
+                    : techniques
+                        .filter((t) => formData.technique.includes(t._id))
+                        .map((t) => t.name)
+                        .join(', ')}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-gray-500 shrink-0 ml-2 transition-transform ${techniqueDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {techniqueDropdownOpen && (
+                <div className="absolute z-30 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto p-1">
+                  {techniques.length === 0 ? (
+                    <div className="px-3 py-2 text-gray-500">No techniques available</div>
+                  ) : (
+                    techniques.map((tech) => {
+                      const isChecked = formData.technique.includes(tech._id);
+                      return (
+                        <label
+                          key={tech._id}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-md text-gray-800 hover:bg-gray-100 cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => {
+                              const updated = isChecked
+                                ? formData.technique.filter((id) => id !== tech._id)
+                                : [...formData.technique, tech._id];
+                              setFormData({ ...formData, technique: updated });
+                            }}
+                            className="w-4 h-4 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                          />
+                          <span className="truncate">{tech.name}</span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              )}
             </div>
 
-            <div>
+            <div ref={seasonDropdownRef} className="relative">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Season (Optional)
               </label>
-              <select
-                value={formData.season}
-                onChange={(e) => setFormData({ ...formData, season: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none"
+              <button
+                type="button"
+                onClick={() => setSeasonDropdownOpen((prev) => !prev)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#666141] focus:border-transparent outline-none bg-white flex items-center justify-between text-left"
               >
-                <option value="">Select season </option>
-                {seasons.map(season => (
-                  <option key={season._id} value={season._id}>{season.name}</option>
-                ))}
-              </select>
+                <span className={`truncate ${formData.season.length === 0 ? 'text-gray-700' : 'text-gray-900'}`}>
+                  {formData.season.length === 0
+                    ? 'Select season'
+                    : seasons
+                        .filter((s) => formData.season.includes(s._id))
+                        .map((s) => s.name)
+                        .join(', ')}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-gray-500 shrink-0 ml-2 transition-transform ${seasonDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {seasonDropdownOpen && (
+                <div className="absolute z-30 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto p-1">
+                  {seasons.length === 0 ? (
+                    <div className="px-3 py-2 text-gray-500">No seasons available</div>
+                  ) : (
+                    seasons.map((season) => {
+                      const isChecked = formData.season.includes(season._id);
+                      return (
+                        <label
+                          key={season._id}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-md text-gray-800 hover:bg-gray-100 cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => {
+                              const updated = isChecked
+                                ? formData.season.filter((id) => id !== season._id)
+                                : [...formData.season, season._id];
+                              setFormData({ ...formData, season: updated });
+                            }}
+                            className="w-4 h-4 text-[#666141] border-gray-300 rounded focus:ring-[#666141]"
+                          />
+                          <span className="truncate">{season.name}</span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
@@ -594,7 +686,7 @@ export default function CreateProductPage() {
         {/* Specifications */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
           <h2 className="text-xl font-medium text-gray-900 mb-4">Product Specifications</h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Material</label>
@@ -766,7 +858,7 @@ export default function CreateProductPage() {
         {/* Customization Options */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
           <h2 className="text-xl font-medium text-gray-900 mb-4">Customization Options</h2>
-          
+
           <div className="space-y-4">
             <label className="flex items-center gap-2">
               <input
@@ -840,7 +932,7 @@ export default function CreateProductPage() {
         {/* Craft Details */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
           <h2 className="text-xl font-medium text-gray-900 mb-4">Craft Details</h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Process</label>
@@ -903,7 +995,7 @@ export default function CreateProductPage() {
         {/* OEM Service & Status */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
           <h2 className="text-xl font-medium text-gray-900 mb-4">Additional Settings</h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">OEM Service</label>
@@ -951,7 +1043,7 @@ export default function CreateProductPage() {
             </div>
           </div>
         </div>
-        
+
         {/* Submit Buttons */}
         <div className="flex gap-4">
           <Link

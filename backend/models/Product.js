@@ -25,19 +25,18 @@ const productSchema = new mongoose.Schema({
     trim: true
   },
   
-  // Mandatory Technique
-  technique: {
+  // Mandatory Technique(s) - Array of Technique ObjectIds
+  technique: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Technique',
-    required: [true, 'Technique is required']
-  },
+    required: [true, 'At least one technique is required']
+  }],
   
-  // Optional Season
-  season: {
+  // Optional Season(s) - Array of Season ObjectIds
+  season: [{
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Season',
-    default: null
-  },
+    ref: 'Season'
+  }],
 
   // Optional Category
   category: {
