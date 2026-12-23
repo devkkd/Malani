@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import Link from 'next/link';
 import ImageUpload from '@/components/admin/ImageUpload';
 import RichTextEditor from '@/components/admin/RichTextEditor';
+import ProductSeoSection from '@/components/admin/ProductSeoSection';
 
 export default function EditProductPage({ params }) {
   const { id } = use(params);
@@ -122,7 +123,13 @@ export default function EditProductPage({ params }) {
           },
           inStock: p.inStock ?? true,
           featured: p.featured ?? false,
-          active: p.active ?? true
+          active: p.active ?? true,
+          metaData: {
+            title: p.metaData?.title || '',
+            description: p.metaData?.description || '',
+            keywords: Array.isArray(p.metaData?.keywords) ? p.metaData.keywords : [],
+            schemaMarkup: p.metaData?.schemaMarkup || ''
+          }
         });
       }
       if (techData.success) setTechniques(techData.data);
@@ -145,6 +152,18 @@ export default function EditProductPage({ params }) {
       toast.error('Please select at least one technique');
       return;
     }
+    if (product.metaData?.schemaMarkup?.trim()) {
+      try {
+        const parsed = JSON.parse(product.metaData.schemaMarkup);
+        if (!parsed || typeof parsed !== 'object') {
+          toast.error('Custom JSON-LD schema must be a valid JSON object');
+          return;
+        }
+      } catch {
+        toast.error('Invalid JSON in Custom Schema Markup');
+        return;
+      }
+    }
     setSaving(true);
 
     try {
@@ -162,6 +181,12 @@ export default function EditProductPage({ params }) {
         customization: {
           ...product.customization,
           options: product.customization.options.filter(o => o && o.trim())
+        },
+        metaData: {
+          title: product.metaData?.title?.trim() || '',
+          description: product.metaData?.description?.trim() || '',
+          keywords: (product.metaData?.keywords || []).map(k => k.trim()).filter(Boolean),
+          schemaMarkup: product.metaData?.schemaMarkup?.trim() || ''
         }
       };
 
@@ -1058,6 +1083,14 @@ export default function EditProductPage({ params }) {
               </div>
             </div>
           </div>
+
+          {/* SEO, Meta & Schema */}
+          <ProductSeoSection
+            productData={product}
+            techniques={techniques}
+            categories={categories}
+            onMetaChange={(metaData) => setProduct(prev => ({ ...prev, metaData }))}
+          />
 
           {/* Actions */}
           <div className="flex gap-4">

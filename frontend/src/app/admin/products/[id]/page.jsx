@@ -5,6 +5,11 @@ import { ArrowLeft, Edit2, Trash2, Package, CheckCircle, XCircle } from 'lucide-
 import Link from 'next/link';
 import Image from 'next/image';
 import toast from 'react-hot-toast';
+import {
+  buildProductCanonical,
+  buildProductMetaDescription,
+  buildProductMetaTitle,
+} from '@/lib/productSeo';
 
 export default function ProductViewPage({ params }) {
   const { id } = use(params);
@@ -279,6 +284,57 @@ export default function ProductViewPage({ params }) {
               <div>
                 <label className="text-sm font-medium text-gray-500">OEM Service</label>
                 <p className="text-gray-900 mt-1">{product.oemService || 'N/A'}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* SEO & Schema */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 className="text-lg font-medium text-gray-900 mb-4">SEO &amp; Schema</h2>
+            <div className="space-y-3 text-sm">
+              <div>
+                <label className="text-xs font-medium text-gray-500 uppercase">Canonical URL</label>
+                <p className="text-green-700 break-all mt-0.5">
+                  {buildProductCanonical(product, product._id)}
+                </p>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-gray-500 uppercase">
+                  Meta Title{' '}
+                  <span className="normal-case text-gray-400">
+                    ({product.metaData?.title?.trim() ? 'Custom' : 'Auto'})
+                  </span>
+                </label>
+                <p className="text-gray-900 mt-0.5">{buildProductMetaTitle(product)}</p>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-gray-500 uppercase">
+                  Meta Description{' '}
+                  <span className="normal-case text-gray-400">
+                    ({product.metaData?.description?.trim() ? 'Custom' : 'Auto'})
+                  </span>
+                </label>
+                <p className="text-gray-700 mt-0.5">{buildProductMetaDescription(product)}</p>
+              </div>
+              {product.metaData?.keywords?.length > 0 && (
+                <div>
+                  <label className="text-xs font-medium text-gray-500 uppercase">Keywords</label>
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {product.metaData.keywords.map((kw, idx) => (
+                      <span key={idx} className="px-2.5 py-0.5 bg-[#E9E4B5]/40 text-[#666141] rounded-full text-xs">
+                        {kw}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <span className="px-2.5 py-1 text-xs font-medium rounded bg-green-50 text-green-700 border border-green-100">
+                  Robots: index, follow
+                </span>
+                <span className="px-2.5 py-1 text-xs font-medium rounded bg-blue-50 text-blue-700 border border-blue-100">
+                  Schema: {product.metaData?.schemaMarkup?.trim() ? 'Custom JSON-LD' : 'Auto Product + BreadcrumbList'}
+                </span>
               </div>
             </div>
           </div>

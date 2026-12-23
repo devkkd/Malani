@@ -13,7 +13,7 @@ const API =
 async function getBlog(slug) {
   try {
     const res = await fetch(`${API}/blogs/${slug}`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 3600 },
     });
     if (!res.ok) return null;
     const data = await res.json();
@@ -23,95 +23,81 @@ async function getBlog(slug) {
   }
 }
 
-function getValidatedBlog(blog, category, language) {
-  if (!blog) return null;
-  const actualCat = blog.techniqueCategorySlug || "general";
-  const actualLang = blog.language || "english";
-  if (category !== actualCat || language !== actualLang) return null;
-  return { blog, actualCat, actualLang };
-}
-
+// ── Dynamic Metadata ──────────────────────────────────────────────
 export async function generateMetadata({ params }) {
-  const { category, language, slug } = await params;
-  const rawBlog = await getBlog(slug);
-  const validated = getValidatedBlog(rawBlog, category, language);
+  const { slug } = await params;
+  const blog = await getBlog(slug);
 
-  if (!validated) {
-    return {
-      title: "Post Not Found – Malani Impex",
-    };
-  }
+  if (!blog) return { title: "Post Not Found – Malani Impex" };
 
-  const { blog, actualCat, actualLang } = validated;
-  const canonicalUrl = `${BASE}/blog/${actualCat}/${actualLang}/${blog.slug}`;
-  const title = `${blog.seo?.metaTitle || blog.title} – Malani Impex`;
+  const canonicalUrl = `${BASE}/blog/${blog.slug}`;
+  const title       = `${blog.seo?.metaTitle || blog.title} – Malani Impex`;
   const description = blog.seo?.metaDescription || blog.excerpt || "";
 
   return {
     title,
     description,
-    alternates: {
-      canonical: canonicalUrl,
-    },
+    keywords: blog.seo?.keywords?.join(", ") || "",
+    robots: { index: true, follow: true },
+    alternates: { canonical: canonicalUrl },
     openGraph: {
       title,
       description,
       url: canonicalUrl,
       type: "article",
+      publishedTime: blog.publishedAt,
+      authors: [blog.author || "Malani Impex"],
       images: blog.coverImage?.url ? [{ url: blog.coverImage.url }] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: blog.coverImage?.url ? [blog.coverImage.url] : [],
     },
   };
 }
 
+// ── Page ─────────────────────────────────────────────────────────
 export default async function BlogPostPage({ params }) {
-  const { category, language, slug } = await params;
-  const rawBlog = await getBlog(slug);
-  const validated = getValidatedBlog(rawBlog, category, language);
+  const { slug } = await params;
+  const blog = await getBlog(slug);
 
-  if (!validated) {
-    notFound();
-  }
+  if (!blog) notFound();
 
-  const { blog, actualCat, actualLang } = validated;
+  const canonicalUrl = `${BASE}/blog/${blog.slug}`;
 
-  const schema = blog.seo?.schemaMarkup
-    ? blog.seo.schemaMarkup
-    : JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        headline: blog.title,
-        description: blog.seo?.metaDescription || blog.excerpt || "",
-        image: blog.coverImage?.url || "",
-        inLanguage: actualLang,
-        author: {
-          "@type": "Organization",
-          name: blog.author || "Malani Impex",
-          url: BASE,
-        },
-        publisher: {
-          "@type": "Organization",
-          name: "Malani Impex",
-          logo: {
-            "@type": "ImageObject",
-            url: `${BASE}/images/logo/MalaniLogo.png`,
-          },
-        },
-        datePublished: blog.publishedAt,
-        dateModified: blog.updatedAt,
-        mainEntityOfPage: {
-          "@type": "WebPage",
-          "@id": `${BASE}/blog/${actualCat}/${actualLang}/${blog.slug}`,
-        },
-        keywords: (blog.seo?.keywords || blog.tags || []).join(", "),
-        about: blog.techniqueCategoryName
-          ? { "@type": "Thing", name: blog.techniqueCategoryName }
-          : undefined,
-      });
+  const schema = blog.seo?.schemaMarkup || JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: blog.title,
+    description: blog.seo?.metaDescription || blog.excerpt || "",
+    image: blog.coverImage?.url || "",
+    inLanguage: blog.language || "english",
+    author: {
+      "@type": "Organization",
+      name: blog.author || "Malani Impex",
+      url: BASE,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Malani Impex",
+      logo: {
+        "@type": "ImageObject",
+        url: `${BASE}/images/logo/MalaniLogo.png`,
+      },
+    },
+    datePublished: blog.publishedAt,
+    dateModified: blog.updatedAt,
+    mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
+    keywords: (blog.seo?.keywords || blog.tags || []).join(", "),
+    ...(blog.techniqueCategoryName && {
+      about: { "@type": "Thing", name: blog.techniqueCategoryName },
+    }),
+  });
 
   const formattedDate = new Date(blog.publishedAt).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
+    year: "numeric", month: "long", day: "numeric",
   });
 
   return (
@@ -121,7 +107,7 @@ export default async function BlogPostPage({ params }) {
         dangerouslySetInnerHTML={{ __html: schema }}
       />
       <Container>
-        {/* ── Back + Breadcrumb ── */}
+        {/* ── Back Breadcrumb ── */}
         <div className="mb-8 flex flex-wrap items-center gap-2 text-sm text-black/40">
           <Link href="/blog" className="flex items-center gap-1.5 text-[#666141] hover:underline">
             <ArrowLeft size={14} /> Blog
@@ -129,29 +115,15 @@ export default async function BlogPostPage({ params }) {
           {blog.techniqueCategoryName && (
             <>
               <span>/</span>
-              <Link
-                href={`/blog?category=${blog.techniqueCategorySlug}`}
-                className="hover:text-[#666141] capitalize"
-              >
+              <Link href={`/blog?category=${blog.techniqueCategorySlug}`} className="hover:text-[#666141] capitalize">
                 {blog.techniqueCategoryName}
-              </Link>
-            </>
-          )}
-          {blog.language && (
-            <>
-              <span>/</span>
-              <Link
-                href={`/blog?language=${blog.language}`}
-                className="hover:text-[#666141] capitalize"
-              >
-                {blog.language}
               </Link>
             </>
           )}
         </div>
 
         <div className="max-w-3xl mx-auto">
-          {/* ── Category + Language badges ── */}
+          {/* ── Badges ── */}
           <div className="flex flex-wrap gap-2 mb-5">
             {blog.techniqueCategoryName && (
               <Link
@@ -176,7 +148,7 @@ export default async function BlogPostPage({ params }) {
             {blog.title}
           </h1>
 
-          {/* ── Meta Row ── */}
+          {/* ── Meta ── */}
           <div className="flex flex-wrap items-center gap-4 text-sm text-black/50 mb-10 pb-6 border-b border-[#666141]/10">
             <span className="font-medium text-[#666141]">{blog.author || "Malani Impex"}</span>
             <span>{formattedDate}</span>
@@ -212,7 +184,7 @@ export default async function BlogPostPage({ params }) {
             dangerouslySetInnerHTML={{ __html: blog.content }}
           />
 
-          {/* ── Bottom Tags ── */}
+          {/* ── Tags ── */}
           {blog.tags?.length > 0 && (
             <div className="mt-12 pt-8 border-t border-[#666141]/10 flex flex-wrap gap-2">
               <span className="text-sm text-black/50 mr-2">Tags:</span>

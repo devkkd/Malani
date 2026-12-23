@@ -88,7 +88,7 @@ const GONE_HTML = `<!DOCTYPE html>
   </body>
 </html>`;
 
-export function middleware(request) {
+export function proxy(request) {
   const { pathname } = request.nextUrl;
   if (GONE_PATHS.has(pathname)) {
     return new NextResponse(GONE_HTML, {

@@ -157,9 +157,24 @@ const productSchema = new mongoose.Schema({
   
   // SEO
   metaData: {
-    title: String,
-    description: String,
-    keywords: [String]
+    title: {
+      type: String,
+      trim: true,
+      maxlength: [160, 'Meta title cannot exceed 160 characters']
+    },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Meta description cannot exceed 500 characters']
+    },
+    keywords: [{
+      type: String,
+      trim: true
+    }],
+    schemaMarkup: {
+      type: String,
+      default: ''
+    }
   }
 }, {
   timestamps: true

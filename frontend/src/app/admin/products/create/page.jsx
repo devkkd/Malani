@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import Link from 'next/link';
 import ImageUpload from '@/components/admin/ImageUpload';
 import RichTextEditor from '@/components/admin/RichTextEditor';
+import ProductSeoSection from '@/components/admin/ProductSeoSection';
 
 export default function CreateProductPage() {
   const router = useRouter();
@@ -91,7 +92,15 @@ export default function CreateProductPage() {
     // Status
     inStock: true,
     featured: false,
-    active: true
+    active: true,
+
+    // SEO
+    metaData: {
+      title: '',
+      description: '',
+      keywords: [],
+      schemaMarkup: ''
+    }
   });
 
   useEffect(() => {
@@ -131,6 +140,18 @@ export default function CreateProductPage() {
       toast.error('Please select at least one technique');
       return;
     }
+    if (formData.metaData?.schemaMarkup?.trim()) {
+      try {
+        const parsed = JSON.parse(formData.metaData.schemaMarkup);
+        if (!parsed || typeof parsed !== 'object') {
+          toast.error('Custom JSON-LD schema must be a valid JSON object');
+          return;
+        }
+      } catch {
+        toast.error('Invalid JSON in Custom Schema Markup');
+        return;
+      }
+    }
     setLoading(true);
 
     try {
@@ -146,6 +167,12 @@ export default function CreateProductPage() {
         customization: {
           ...formData.customization,
           options: formData.customization.options.filter(o => o.trim())
+        },
+        metaData: {
+          title: formData.metaData?.title?.trim() || '',
+          description: formData.metaData?.description?.trim() || '',
+          keywords: (formData.metaData?.keywords || []).map(k => k.trim()).filter(Boolean),
+          schemaMarkup: formData.metaData?.schemaMarkup?.trim() || ''
         }
       };
 
@@ -1043,6 +1070,14 @@ export default function CreateProductPage() {
             </div>
           </div>
         </div>
+
+        {/* SEO, Meta & Schema */}
+        <ProductSeoSection
+          productData={formData}
+          techniques={techniques}
+          categories={categories}
+          onMetaChange={(metaData) => setFormData({ ...formData, metaData })}
+        />
 
         {/* Submit Buttons */}
         <div className="flex gap-4">

@@ -53,24 +53,24 @@ const HomePage = () => {
 
   // --- DATA: Partners ---
   const partnersRow1 = [
-    { name: "Urban Outfitters", src: "/images/brands/brand1.png" },
-    { name: "Calma House", src: "/images/brands/brand2.png" },
-    { name: "At Home", src: "/images/brands/brand3.png" },
-    { name: "Tree of Life", src: "/images/brands/brand4.png" },
-    { name: "Grandin Road", src: "/images/brands/brand5.png" },
-    { name: "Grandin Road", src: "/images/brands/brand6.jpg" },
-    { name: "Grandin Road", src: "/images/brands/brand7.png" },
-    { name: "Grandin Road", src: "/images/brands/brand8.png" },
+    { name: "Urban Outfitters", src: "/images/brands/brand1.png", alt: "Urban Outfitters – Malani Impex Partner Brand" },
+    { name: "Calma House", src: "/images/brands/brand2.png", alt: "Calma House – Malani Impex Partner Brand" },
+    { name: "At Home", src: "/images/brands/brand3.png", alt: "At Home – Malani Impex Partner Brand" },
+    { name: "Tree of Life", src: "/images/brands/brand4.png", alt: "Tree of Life – Malani Impex Partner Brand" },
+    { name: "Grandin Road", src: "/images/brands/brand5.png", alt: "Grandin Road – Malani Impex Partner Brand" },
+    { name: "Tuesday Morning", src: "/images/brands/brand6.jpg", alt: "Tuesday Morning – Malani Impex Partner Brand" },
+    { name: "HomeGoods", src: "/images/brands/brand7.png", alt: "HomeGoods – Malani Impex Partner Brand" },
+    { name: "Pier 1", src: "/images/brands/brand8.png", alt: "Pier 1 – Malani Impex Partner Brand" },
   ];
 
   const partnersRow2 = [
-    { name: "Indaba", src: "/images/brands/brand9.png" },
-    { name: "TJX", src: "/images/brands/brand10.png" },
-    { name: "Item International", src: "/images/brands/brand11.png" },
-    { name: "Gabar", src: "/images/brands/brand12.png" },
-    { name: "World Market", src: "/images/brands/brand13.png" },
-    { name: "World Market", src: "/images/brands/brand14.png" },
-    { name: "World Market", src: "/images/brands/brand15.jpg" },
+    { name: "Indaba", src: "/images/brands/brand9.png", alt: "Indaba – Malani Impex Partner Brand" },
+    { name: "TJX", src: "/images/brands/brand10.png", alt: "TJX Companies – Malani Impex Partner Brand" },
+    { name: "Item International", src: "/images/brands/brand11.png", alt: "Item International – Malani Impex Partner Brand" },
+    { name: "Gabar", src: "/images/brands/brand12.png", alt: "Gabar – Malani Impex Partner Brand" },
+    { name: "World Market", src: "/images/brands/brand13.png", alt: "World Market – Malani Impex Partner Brand" },
+    { name: "Cost Plus", src: "/images/brands/brand14.png", alt: "Cost Plus – Malani Impex Partner Brand" },
+    { name: "Kirklands", src: "/images/brands/brand15.jpg", alt: "Kirklands – Malani Impex Partner Brand" },
   ];
   // --- DATA: Biodegradable Packaging ---
   const packagingData = [
@@ -190,7 +190,7 @@ const HomePage = () => {
 
               <div className="space-y-6 text-black text-sm md:text-base leading-relaxed opacity-90">
                 <p>
-                  Since our establishment in 1981, we are now a reputable home furnishing manufacturers in jaipur and an Indian home textile supplier to customers all over the world. Our main goal is to working on this dream of weaving together and people to protect Indian artisans' heritage.
+                  Since our establishment in 1981, we have become a reputable home furnishing manufacturer in Jaipur and an Indian home textile supplier to customers all over the world. Our main goal is to weave this dream together with our people and protect the heritage of Indian artisans.
                 </p>
               </div>
 
@@ -348,7 +348,7 @@ const HomePage = () => {
                       <div className="relative w-full h-full opacity-100 transition-all duration-300">
                         <Image
                           src={partner.src}
-                          alt={partner.name}
+                          alt={partner.alt}
                           fill
                           sizes="200px"
                           className="object-contain"
@@ -390,7 +390,7 @@ const HomePage = () => {
                       <div className="relative w-full h-full opacity-100 transition-all duration-300">
                         <Image
                           src={partner.src}
-                          alt={partner.name}
+                          alt={partner.alt}
                           fill
                           sizes="200px"
                           className="object-contain"

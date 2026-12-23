@@ -116,22 +116,27 @@ const AboutPage = () => {
     const promiseData = [
         {
             icon: "/images/about/aboutIcon1.png",
+            alt: "No Shrink No Fade Quality Promise Icon – Malani Impex",
             text: "No Shrink, No Fade - Our Enduring Promise."
         },
         {
             icon: "/images/about/aboutIcon2.png",
+            alt: "AZO-Free Dyes Safe for Skin Icon – Malani Impex",
             text: "AZO-Free Dyes - The Safest Choice for Your Cherished Skin"
         },
         {
             icon: "/images/about/aboutIcon3.png",
+            alt: "Handcrafted by Master Indian Artisans Icon – Malani Impex",
             text: "Lovingly Handcrafted by Master Indian Artisans"
         },
         {
             icon: "/images/about/aboutIcon4.png",
+            alt: "Small-Scale Sustainable Production Icon – Malani Impex",
             text: "Small-Scale, Sustainable Excellence"
         },
         {
             icon: "/images/about/aboutIcon5.png",
+            alt: "Transparent Supply Chain Icon – Malani Impex",
             text: "Completely Transparent Supply Chain"
         }
     ];
@@ -247,7 +252,7 @@ const AboutPage = () => {
 
                             <div className="space-y-6 max-w-4xl mx-auto">
                                 <p className="text-black text-sm md:text-base leading-relaxed">
-                                  Malani family established the best sustainable textile manufacturers in Jaipur in 1981. Their vision is to preserve India’s magnificent artisan traditions while creating dignified, sustainable livelihoods.
+                                 The Malani family established Malani Impex, a sustainable textile manufacturer in Jaipur, in 1981. Their vision is to preserve India’s magnificent artisan traditions while creating dignified, sustainable livelihoods.
                                 </p>
 
                                 <p className="text-black text-sm md:text-base leading-relaxed">
@@ -256,12 +261,12 @@ const AboutPage = () => {
                                 </p>
 
                                 <p className="text-black text-sm md:text-base leading-relaxed">
-                                   Currently, Malani Impex has established itself as a noteworthy family-owned business with women in the textile company in Jaipur and is one of the pioneers in the production of sustainable textile products.
+                                  Today, Malani Impex is a noteworthy family-owned textile company in Jaipur with women in its workforce, and one of the pioneers in sustainable textile products.
                                 </p>
                             </div>
                         </div>
                         <div className='mt-8' >
-                            <img src="images/about/about1.jpg" alt="building" />
+                            <img src="images/about/about1.jpg" alt="Malani Impex textile manufacturing facility in Jaipur" />
                         </div>
                         {/* --- Section: Stats Row --- */}
                         <div className="py-8 border-b border-[#666141]/20">
@@ -326,11 +331,11 @@ const AboutPage = () => {
 
                                     <div className="space-y-6 text-black text-sm md:text-base leading-relaxed">
                                         <p>
-                                           Malani Impex INC has been a great home textile manufacturer for over 43 years and a bridge between Jaipur’s master artisans and homes across 50+ countries.
+                                           Malani Impex INC has been a great home textile manufacturer for over 45 years and a bridge between Jaipur’s master artisans and homes across 50+ countries.
 
                                         </p>
                                         <p>
-                                           Initiated in 1981, this project has matured into a team comprising more than 200 artisans, mainly women, who contribute their services to the preservation of India’s textile heritage through the art of stitching, printing, and weaving.
+                                           Initiated in 1981, this project has matured into a team comprising more than 2000 artisans, mainly women, who contribute their services to the preservation of India’s textile heritage through the art of stitching, printing, and weaving.
 
                                         </p>
                                         <p>
@@ -506,7 +511,7 @@ const AboutPage = () => {
                                             {/* Ensure Image is imported from 'next/image' */}
                                             <img
                                                 src={item.icon}
-                                                alt="Promise Icon"
+                                                alt={item.alt}
                                                 className="w-full h-full object-contain opacity-80 group-hover:opacity-100 transition-opacity duration-300"
                                             />
                                         </div>

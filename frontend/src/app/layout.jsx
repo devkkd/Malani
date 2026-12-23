@@ -20,6 +20,7 @@ const neiko = localFont({
 });
 
 export const metadata = {
+  metadataBase: new URL('https://www.malaniimpexinc.com'),
   title: "Home Textile Manufacturer & Exporter in India | Malani Impex",
   description: "Leading textile manufacturer and exporter in India. Handcrafted home textiles, block print and wholesale cushion covers for retailers worldwide since 1981.",
   verification: {

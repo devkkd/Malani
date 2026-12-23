@@ -48,10 +48,10 @@ const nextConfig = {
         destination: '/empowerment',
         permanent: true,
       },
-      // Old blog URLs → new category/language/slug structure
+      // Old blog category/language URLs → clean /blog/[slug]
       {
-        source: '/blog/:slug',
-        destination: '/blog/general/english/:slug',
+        source: '/blog/:category/:language/:slug',
+        destination: '/blog/:slug',
         permanent: true,
       },
     ];
@@ -92,7 +92,7 @@ const nextConfig = {
         pathname: '/**',
       },
     ],
-    qualities: [75, 85, 90],
+    qualities: [75, 80, 85, 90],
     formats: ['image/webp', 'image/avif'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 256],

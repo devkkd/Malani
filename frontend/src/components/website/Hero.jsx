@@ -113,7 +113,7 @@ export default function Hero() {
                                     Celebrating Indian Artisans Since 1981
                                 </p>
                                 <p className="text-sm md:text-base text-neutral-700 leading-relaxed">
-                                   Malani impex is a textile manufacturer in Jaipur, India, create handmade home textiles, block print cushion covers, poufs etc. Our home furnishings exporter honor old heritage since centuries, champion women’s empowerment and embody sustainable luxury.
+                                  Malani Impex is a textile manufacturer in Jaipur, India, creating handmade home textiles such as block print cushion covers and poufs. As a home furnishings exporter, we honor centuries-old heritage, champion women's empowerment and embody sustainable luxury.
                                 </p>
                             </div>
                         </div>
@@ -140,7 +140,7 @@ export default function Hero() {
                             </p>
                             
                             {/* --- BUTTON WITH SCROLL FUNCTION --- */}
-                         <Link href={"collection"}>
+                         <Link href={"empowerment"}>
                             <button
                                 // onClick={handleScrollDown}
                                 

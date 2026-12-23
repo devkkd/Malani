@@ -123,7 +123,8 @@ router.get('/:identifier', async (req, res) => {
         active: true
       })
       .populate('technique', 'name slug')
-      .populate('season', 'name slug');
+      .populate('season', 'name slug')
+      .populate('category', 'name slug');
     } else {
       // If not valid ObjectId, search only by slug
       product = await Product.findOne({
@@ -131,7 +132,8 @@ router.get('/:identifier', async (req, res) => {
         active: true
       })
       .populate('technique', 'name slug')
-      .populate('season', 'name slug');
+      .populate('season', 'name slug')
+      .populate('category', 'name slug');
     }
 
     if (!product) {
