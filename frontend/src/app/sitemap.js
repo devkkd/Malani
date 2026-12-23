@@ -58,11 +58,11 @@ export default async function sitemap() {
       priority: 0.8,
     }));
 
-  // ── Dynamic: Blogs (/blog/[slug]) ───────────────────────────
+  // ── Dynamic: Blogs (/blog/[category]/[language]/[slug]) ─────
   const blogRoutes = blogs
     .filter((b) => b.slug && b.active !== false)
     .map((b) => ({
-      url: `${BASE}/blog/${b.slug}`,
+      url: `${BASE}/blog/${b.techniqueCategorySlug || 'general'}/${b.language || 'english'}/${b.slug}`,
       lastModified: b.updatedAt || b.publishedAt || lastmod,
       changeFrequency: 'weekly',
       priority: 0.7,

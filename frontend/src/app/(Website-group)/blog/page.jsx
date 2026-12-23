@@ -19,7 +19,8 @@ const BlogContent = () => {
   const [activeCategory, setActiveCategory] = useState(searchParams.get("category") || "all");
   const [activeLanguage, setActiveLanguage] = useState(searchParams.get("language") || "all");
 
-  const blogUrl = (blog) => `/blog/${blog.slug}`;
+  const blogUrl = (blog) =>
+    `/blog/${blog.techniqueCategorySlug || "general"}/${blog.language || "english"}/${blog.slug}`;
 
 
 

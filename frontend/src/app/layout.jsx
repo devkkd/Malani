@@ -23,24 +23,36 @@ export const metadata = {
   metadataBase: new URL('https://www.malaniimpexinc.com'),
   title: "Home Textile Manufacturer & Exporter in India | Malani Impex",
   description: "Leading textile manufacturer and exporter in India. Handcrafted home textiles, block print and wholesale cushion covers for retailers worldwide since 1981.",
+  keywords: "home textile manufacturer India, wholesale cushion covers, block print textiles, handcrafted home furnishings, textile exporter Jaipur, Malani Impex",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
+  },
+  alternates: {
+    canonical: 'https://www.malaniimpexinc.com/',
+  },
+  openGraph: {
+    type: 'website',
+    url: 'https://www.malaniimpexinc.com/',
+    title: 'Home Textile Manufacturer & Exporter in India | Malani Impex',
+    description: 'Leading textile manufacturer and exporter in India. Handcrafted home textiles, block print and wholesale cushion covers for retailers worldwide since 1981.',
+    siteName: 'Malani Impex',
+    images: [{ url: '/images/logo/MalaniLogo.png', width: 1200, height: 630, alt: 'Malani Impex – Handcrafted Home Textiles India' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Home Textile Manufacturer & Exporter in India | Malani Impex',
+    description: 'Leading textile manufacturer and exporter in India. Handcrafted home textiles, block print and wholesale cushion covers for retailers worldwide since 1981.',
+    images: ['/images/logo/MalaniLogo.png'],
+  },
   verification: {
     google: "NotuF9LW2OkufpgYMb2grHOFOgWYFJe3TfEhj_VltRQ",
   },
   icons: {
     icon: [
-      // Light theme favicon (default)
-      { 
-        url: '/images/favicon.png', 
-        type: 'image/png',
-        media: '(prefers-color-scheme: light)'
-      },
-      // Dark theme favicon (white version)
-      { 
-        url: '/images/white-favicon.png', 
-        type: 'image/png',
-        media: '(prefers-color-scheme: dark)'
-      },
-      // Fallback
+      { url: '/images/favicon.png', type: 'image/png', media: '(prefers-color-scheme: light)' },
+      { url: '/images/white-favicon.png', type: 'image/png', media: '(prefers-color-scheme: dark)' },
       { url: '/images/favicon.png', type: 'image/png' },
     ],
     apple: '/images/logo/logo.png',

@@ -48,10 +48,10 @@ const nextConfig = {
         destination: '/empowerment',
         permanent: true,
       },
-      // Old blog category/language URLs → clean /blog/[slug]
+      // Safety: old /blog/[language]/[slug] → /blog/general/[language]/[slug]
       {
-        source: '/blog/:category/:language/:slug',
-        destination: '/blog/:slug',
+        source: '/blog/:language(english|hindi|french|german|spanish|italian|portuguese|arabic|japanese|chinese)/:slug',
+        destination: '/blog/general/:language/:slug',
         permanent: true,
       },
     ];
