@@ -25,7 +25,7 @@ export default function ProductsPage() {
       const headers = { 'Authorization': `Bearer ${token}` };
 
       const [prodRes, techRes, seasonRes] = await Promise.all([
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, { headers }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/products?limit=1000`, { headers }),
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/techniques`, { headers }),
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/seasons`, { headers })
       ]);

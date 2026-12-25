@@ -23,10 +23,10 @@ export default function DashboardPage() {
       };
 
       const [productsRes, seasonsRes, techniquesRes, inquiriesRes] = await Promise.all([
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, { headers }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/products?limit=1`, { headers }),
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/seasons`, { headers }),
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/techniques`, { headers }),
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/inquiries`, { headers })
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/inquiries?limit=1`, { headers })
       ]);
 
       const [products, seasons, techniques, inquiries] = await Promise.all([
@@ -37,10 +37,10 @@ export default function DashboardPage() {
       ]);
 
       setStats({
-        products: products.data?.length || 0,
+        products: products.pagination?.total || products.data?.length || 0,
         seasons: seasons.data?.length || 0,
         techniques: techniques.data?.length || 0,
-        inquiries: inquiries.data?.length || 0
+        inquiries: inquiries.pagination?.total || inquiries.data?.length || 0
       });
     } catch (error) {
       console.error('Failed to fetch stats:', error);
